@@ -1,8 +1,13 @@
-"""The G1's grasp stages in MuJoCo, gated by its datasheet profile.
+"""The real Unitree G1 grasping at a table, with the pelvis welded so it can stand.
 
-The humanoid here is a standing body with a seven-joint right arm -- it does not walk, and the
-README says so. What it does is the part the grasp contract covers: the head camera finds the
-cube, the arm reaches above it, descends, closes, lifts.
+The model is the vendored MuJoCo Menagerie G1: 43 actuators, three-finger hands, the manufacturer's
+`stand` keyframe. Its right arm is driven by a bounded least-squares IK and its fingers close on the
+cube.
+
+This body's profile is datasheet -- nobody measured a G1 here -- so the capability layer returns
+UNASSESSABLE, not PASS. A simulation can still be run for that body, and the banner says so: the
+clip shows what the plan would look like, which is exactly what a datasheet body can honestly
+produce.
 
     MUJOCO_GL=egl python examples/mujoco_g1/run.py
 """
@@ -19,68 +24,73 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "examples" / "common"))
 
-from ik import solve_ik, solve_pose  # noqa: E402
+from ik import solve_scipy  # noqa: E402
 
 SCENE = ROOT / "examples" / "mujoco_g1" / "scene.xml"
 PROFILE = ROOT / "examples" / "g1_humanoid" / "body_profile.json"
-FPS = 30
-ARM = ["r0", "r1", "r2", "r3", "r4"]
+ARM = [
+    "right_shoulder_pitch_joint",
+    "right_shoulder_roll_joint",
+    "right_shoulder_yaw_joint",
+    "right_elbow_joint",
+    "right_wrist_roll_joint",
+    "right_wrist_pitch_joint",
+    "right_wrist_yaw_joint",
+]
+FINGERS = {
+    "right_hand_thumb_0_joint": -40.0,
+    "right_hand_thumb_1_joint": -35.0,
+    "right_hand_thumb_2_joint": -70.0,
+    "right_hand_index_0_joint": 70.0,
+    "right_hand_index_1_joint": 80.0,
+    "right_hand_middle_0_joint": 70.0,
+    "right_hand_middle_1_joint": 80.0,
+}
+CUBE_XY = (0.10, -0.46)
+FPS = 24
+#: One rendered frame per N simulation steps, so the clip plays at real speed. At 2 ms a step,
+#: 12 steps is 24 ms -- one frame at 24 fps.
+STEPS_PER_FRAME = 12
 
 
-class Humanoid:
+class G1:
     def __init__(self) -> None:
         self.model = mujoco.MjModel.from_xml_path(str(SCENE))
         self.data = mujoco.MjData(self.model)
-        self.adr = {
+        key = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_KEY, "stand")
+        mujoco.mj_resetDataKeyframe(self.model, self.data, key)
+        mujoco.mj_forward(self.model, self.data)
+        self.arm_adr = {
             n: self.model.jnt_qposadr[mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, n)]
-            for n in [*ARM, "jaw_left", "jaw_right"]
+            for n in ARM
         }
-        self.ctrl = {
-            n: int(
-                self.model.actuator_trnid[
-                    mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, n), 0
-                ]
-            )
-            for n in ["a_r0", "a_r1", "a_r2", "a_r3", "a_r4", "a_jaw_l", "a_jaw_r"]
+        self.finger_adr = {
+            n: self.model.jnt_qposadr[mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, n)]
+            for n in FINGERS
+        }
+        # the actuator *index* is the name lookup; actuator_trnid gives the joint it drives
+        self.arm_act = {
+            n: mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, n) for n in ARM
+        }
+        self.finger_act = {
+            n: mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, n) for n in FINGERS
         }
         self.cube = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "cube")
-        self.tool_vertical = True
 
-    def reach(self, target: np.ndarray) -> bool:
-        # tool attitude matters as much as position: a position-only solve leaves the fingers
-        # hanging at whatever angle it found, and they close beside the cube instead of on it
-        posed = solve_pose(
-            self.model,
-            self.data,
-            "r_tool",
-            np.asarray(target, float),
-            np.array([0.0, 0.0, -1.0]),
-            np.array([0.0, 0.0, -1.0]),
-            ARM,
-            orientation_weight=0.15,
+    def reach(self, target) -> bool:
+        return solve_scipy(
+            self.model, self.data, "right_hand_thumb_0_link", np.asarray(target, float), ARM
         )
-        if posed:
-            return True
-        # the vertical-tool constraint is not always satisfiable on this five-joint chain; fall
-        # back to position and record that the tool attitude was not guaranteed
-        self.tool_vertical = False
-        return solve_ik(self.model, self.data, "r_tool", np.asarray(target, float), ARM)
 
-    def set_ctrl(self, jaw: float = 0.0) -> None:
-        """Hold the arm where the IK left it and command the jaw."""
-        for i, name in enumerate(ARM):
-            self.data.ctrl[self.ctrl[f"a_r{i}"]] = float(self.data.qpos[self.adr[name]])
-        self.data.ctrl[self.ctrl["a_jaw_l"]] = jaw
-        self.data.ctrl[self.ctrl["a_jaw_r"]] = jaw
+    def set_ctrl(self) -> None:
+        for name, act in self.arm_act.items():
+            self.data.ctrl[act] = float(self.data.qpos[self.arm_adr[name]])
+        for name, act in self.finger_act.items():
+            self.data.ctrl[act] = self.data.qpos[self.finger_adr[name]]
 
-    def drive(self, seconds: float, jaw: float = 0.0) -> None:
-        steps = max(1, int(seconds / self.model.opt.timestep))
-        for _ in range(steps):
-            self.set_ctrl(jaw)
-            mujoco.mj_step(self.model, self.data)
-
-    def jaw(self) -> float:
-        return float(self.data.qpos[self.adr["jaw_left"]])
+    def close_hand(self, fraction: float) -> None:
+        for name, act in self.finger_act.items():
+            self.data.ctrl[act] = np.radians(FINGERS[name]) * fraction
 
     def cube_z(self) -> float:
         return float(self.data.xpos[self.cube][2])
@@ -101,71 +111,96 @@ def main() -> int:
     report = assess(
         TaskSpec(
             "grasp",
-            (0.0, 0.30),
+            CUBE_XY,
             observe_camera="overhead",
-            observe_tool_xy_m=(0.0, 0.30),
-            observe_height_m=1.5,
+            observe_tool_xy_m=CUBE_XY,
+            observe_height_m=1.75,
         ),
         body,
     )
     print(report.describe())
-    print("this body is a datasheet profile, so the verdict above is the honest one")
+    if report.verdict.exit_code == 2:
+        print(f"refusing to run: {report.reason}")
+        return 2
+    banner = ""
+    if report.verdict.exit_code == 3:
+        banner = "UNVERIFIED  datasheet body: this is a plan, not evidence"
+        print(banner)
 
-    robot = Humanoid()
+    robot = G1()
+    cube_jadr = robot.model.jnt_qposadr[
+        mujoco.mj_name2id(robot.model, mujoco.mjtObj.mjOBJ_JOINT, "cube_free")
+    ]
+    robot.data.qpos[cube_jadr : cube_jadr + 3] = [CUBE_XY[0], CUBE_XY[1], 0.742]
     mujoco.mj_forward(robot.model, robot.data)
-    renderer = mujoco.Renderer(robot.model, height=360, width=480)
-    writer = cv2.VideoWriter(args.out, cv2.VideoWriter_fourcc(*"mp4v"), FPS, (960, 360))
+
+    renderer = mujoco.Renderer(robot.model, height=480, width=640)
+    writer = cv2.VideoWriter(args.out, cv2.VideoWriter_fourcc(*"mp4v"), FPS, (640, 480))
     stage = {"text": "STAND"}
 
-    def grab() -> None:
-        views = []
-        for camera in ("side", "overhead"):
-            renderer.update_scene(robot.data, camera=camera)
-            views.append(np.ascontiguousarray(renderer.render()[:, :, ::-1]))
-        strip = np.hstack(views)
+    def frame() -> None:
+        renderer.update_scene(robot.data, camera="side")
+        img = np.ascontiguousarray(renderer.render()[:, :, ::-1])
+        cv2.rectangle(img, (0, 0), (640, 44), (18, 20, 24), -1)
         cv2.putText(
-            strip,
+            img,
             stage["text"],
-            (10, 26),
+            (12, 30),
             cv2.FONT_HERSHEY_SIMPLEX,
-            0.7,
+            0.8,
             (0, 255, 255),
             2,
             cv2.LINE_AA,
         )
-        writer.write(strip)
+        if banner:
+            cv2.rectangle(img, (0, 444), (640, 480), (18, 20, 24), -1)
+            cv2.putText(
+                img,
+                banner[:58],
+                (12, 470),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.55,
+                (120, 160, 255),
+                1,
+                cv2.LINE_AA,
+            )
+        writer.write(img)
 
-    def hold(seconds: float, jaw: float = 0.0) -> None:
-        for _ in range(max(1, int(seconds / robot.model.opt.timestep))):
-            robot.set_ctrl(jaw)
+    def hold(seconds: float, *, grip: float | None = None) -> None:
+        steps = max(1, int(seconds / robot.model.opt.timestep))
+        for i in range(steps):
+            robot.set_ctrl()
+            if grip is not None:
+                robot.close_hand(grip)
             mujoco.mj_step(robot.model, robot.data)
-            grab()
+            if i % STEPS_PER_FRAME == 0:
+                frame()
 
+    before = robot.cube_z()
     try:
         stage["text"] = "STAND"
-        hold(0.3)
-
-        stage["text"] = "REACH"
-        robot.reach(np.array([0.0, 0.30, 0.880]))
         hold(0.5)
 
+        stage["text"] = "REACH"
+        robot.reach(np.array([CUBE_XY[0], CUBE_XY[1], 0.860]))
+        hold(0.9)
+
         stage["text"] = "DESCEND"
-        robot.reach(np.array([0.0, 0.30, 0.775]))
-        hold(0.4)
+        robot.reach(np.array([CUBE_XY[0], CUBE_XY[1], 0.775]))
+        hold(0.8)
 
         stage["text"] = "CLOSE"
-        hold(0.8, jaw=0.030)
-        print(f"jaw closed to {robot.jaw() * 1000:.1f} mm of 30 mm")
+        hold(0.9, grip=1.0)
+        print(f"hand closed; fingertips near z={robot.data.xpos[robot.cube][2]:.3f}")
 
         stage["text"] = "LIFT"
-        before = robot.cube_z()
-        robot.reach(np.array([0.0, 0.30, 0.900]))
-        hold(0.8, jaw=0.030)
+        robot.reach(np.array([CUBE_XY[0], CUBE_XY[1], 0.900]))
+        hold(1.0, grip=1.0)
         rose = (robot.cube_z() - before) * 1000
         print(f"cube rose {rose:.1f} mm")
 
         stage["text"] = f"VERIFY  {rose:+.0f} mm"
-        hold(0.5, jaw=0.030)
+        hold(0.6, grip=1.0)
     finally:
         writer.release()
 
@@ -178,7 +213,7 @@ def main() -> int:
             "-i",
             args.out,
             "-vf",
-            "fps=5,scale=460:-1:flags=lanczos,split[a][b];"
+            "fps=6,scale=520:-1:flags=lanczos,split[a][b];"
             "[a]palettegen=max_colors=32:stats_mode=diff[p];[b][p]paletteuse=dither=none",
             "-loop",
             "0",

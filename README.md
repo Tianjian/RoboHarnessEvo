@@ -143,7 +143,7 @@ capability layer before it moves.
 | `gantry-demo` (1 DOF) | `examples/mujoco_gantry` | — | the **refusal**: a target 140 mm off a slide that reaches one point |
 | `stepper-demo` (walking) | `examples/mujoco_walk` | STAND → WALK → STEP → GOAL | a 50 mm step cleared, a 120 mm step refused |
 | `dofbot_se` (5 DOF) | `examples/mujoco_dofbot` | the shipped flow: PARK → … → HOLD | **runs `dofbot_grasp`'s own controller** in its own model; `ok: True` |
-| `unitree-g1` (43 actuators) | `examples/mujoco_g1` | STAND → REACH → DESCEND → CLOSE | the **Menagerie model** is vendored and stands; the clip uses a reduced body |
+| `unitree-g1` (43 actuators) | `examples/mujoco_g1` | STAND → REACH → DESCEND → CLOSE → LIFT | the **real Menagerie model**; unverified verdict, grasp does not hold |
 
 <table>
   <tr>
@@ -155,9 +155,9 @@ capability layer before it moves.
     </td>
     <td align="center" width="50%">
       <img src="docs/img/mujoco_g1.gif" alt="the G1 standing at a table and reaching" width="440"><br>
-      <em><b>unitree-g1</b> — a datasheet body, so the verdict is<br>
-      <code>UNASSESSABLE</code> (exit 3) and the run says so itself.<br>
-      It reaches; the five-joint chain cannot hold the tool vertical.</em>
+      <em><b>unitree-g1</b> — the real Menagerie model, 43 actuators.<br>
+      Its datasheet profile is <code>UNASSESSABLE</code>, and the frame says so.<br>
+      It reaches and closes; the grip does not hold.</em>
     </td>
   </tr>
   <tr>

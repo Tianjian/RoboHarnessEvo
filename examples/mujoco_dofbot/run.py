@@ -33,7 +33,9 @@ SEEDS = [(0.000, 0.141), (-0.020, 0.140), (0.010, 0.160)]
 
 def grasp_checkout() -> Path:
     """Where the dofbot-grasp project is, so its controller can be imported rather than copied."""
-    candidate = Path(os.environ["DOFBOT_GRASP"]) if os.environ.get("DOFBOT_GRASP") else DEFAULT_GRASP
+    candidate = (
+        Path(os.environ["DOFBOT_GRASP"]) if os.environ.get("DOFBOT_GRASP") else DEFAULT_GRASP
+    )
     if not (candidate / "src" / "dofbot_grasp" / "controller.py").exists():
         raise SystemExit(
             f"the dofbot-grasp checkout is not at {candidate}. Set DOFBOT_GRASP to it, or run "
@@ -79,9 +81,13 @@ def main() -> int:
     body = load(PROFILE)
     look = body.camera("wrist").look_offset_xy_m
     report = assess(
-        TaskSpec("grasp", tuple(args.seed), observe_camera="wrist",
-                 observe_tool_xy_m=(args.seed[0] - look[0], args.seed[1] - look[1]),
-                 observe_height_m=0.149),
+        TaskSpec(
+            "grasp",
+            tuple(args.seed),
+            observe_camera="wrist",
+            observe_tool_xy_m=(args.seed[0] - look[0], args.seed[1] - look[1]),
+            observe_height_m=0.149,
+        ),
         body,
     )
     print(report.describe())
@@ -94,7 +100,7 @@ def main() -> int:
     model = mujoco.MjModel.from_xml_path(str(RECORD_SCENE))
     data = mujoco.MjData(model)
     cube = model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, "cube_free")]
-    data.qpos[cube:cube + 3] = [args.seed[0], args.seed[1], 0.015]
+    data.qpos[cube : cube + 3] = [args.seed[0], args.seed[1], 0.015]
     mujoco.mj_forward(model, data)
 
     intrinsics = checkout / "calib" / "intrinsics_wrist.json"
@@ -119,12 +125,28 @@ def main() -> int:
         renderer.update_scene(data, camera="view")
         img = np.ascontiguousarray(renderer.render()[:, :, ::-1])
         cv2.rectangle(img, (0, 0), (640, 44), (18, 20, 24), -1)
-        cv2.putText(img, stage["text"], (12, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8,
-                    (0, 255, 255), 2, cv2.LINE_AA)
+        cv2.putText(
+            img,
+            stage["text"],
+            (12, 30),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.8,
+            (0, 255, 255),
+            2,
+            cv2.LINE_AA,
+        )
         if stage["note"]:
             cv2.rectangle(img, (0, 444), (640, 480), (18, 20, 24), -1)
-            cv2.putText(img, stage["note"], (12, 470), cv2.FONT_HERSHEY_SIMPLEX, 0.6,
-                        (220, 220, 220), 1, cv2.LINE_AA)
+            cv2.putText(
+                img,
+                stage["note"],
+                (12, 470),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.6,
+                (220, 220, 220),
+                1,
+                cv2.LINE_AA,
+            )
         writer.write(img)
 
     original_command = io.command
@@ -144,25 +166,34 @@ def main() -> int:
     io.command = recording_command  # type: ignore[method-assign]
 
     result: dict = {}
-    note_source = {}
 
     def note(text: str) -> None:
         stage["note"] = text
 
     try:
-        result = grasp_task(io, detector(), on_stage=on_stage, hold_s=args.hold,
-                            watch_timeout_s=30.0)
+        result = grasp_task(
+            io, detector(), on_stage=on_stage, hold_s=args.hold, watch_timeout_s=30.0
+        )
     finally:
         writer.release()
 
     import subprocess
 
     subprocess.run(
-        ["ffmpeg", "-y", "-i", args.out, "-vf",
-         "fps=6,scale=520:-1:flags=lanczos,split[a][b];"
-         "[a]palettegen=max_colors=32:stats_mode=diff[p];[b][p]paletteuse=dither=none",
-         "-loop", "0", args.gif],
-        capture_output=True, check=False,
+        [
+            "ffmpeg",
+            "-y",
+            "-i",
+            args.out,
+            "-vf",
+            "fps=6,scale=520:-1:flags=lanczos,split[a][b];"
+            "[a]palettegen=max_colors=32:stats_mode=diff[p];[b][p]paletteuse=dither=none",
+            "-loop",
+            "0",
+            args.gif,
+        ],
+        capture_output=True,
+        check=False,
     )
     print(f"stages: {' -> '.join(staged)}")
     print(f"  ok: {result.get('ok')}")
