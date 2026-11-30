@@ -1,9 +1,26 @@
-# The G1, standing and reaching
+# The G1: the real model, and the work it still needs
 
-`scene.xml` is a humanoid reduced to what the grasp contract needs: a standing body, a five-joint
-right arm (shoulder yaw, three pitch joints, wrist), a parallel jaw and a head camera. The legs are
-static. **It does not walk** — the profile records the locomotion numbers separately, and that
-capability is exercised by `examples/mujoco_walk`, not here.
+Two things live here and they are not the same thing.
+
+**`assets/g1_with_hands.xml`** is the real Unitree G1 from MuJoCo Menagerie — 43 actuators, the
+manufacturer's three-finger hands, the `stand` keyframe. It is vendored so the scene runs offline
+and so the repository records which body the claims are about. `scene.xml` composes it with a table
+and a 30 mm cube, welds the pelvis so the body stands while it reaches, and adds two cameras.
+
+```bash
+MUJOCO_GL=egl python examples/mujoco_g1/check_model.py
+# nbody 47  njnt 45  nu 43  ncam 2
+# right side actuators: 20
+```
+
+**The clip below still comes from a reduced body**, not from that model: a five-joint arm with a
+parallel jaw, which is enough to show the stages and the `UNASSESSABLE` verdict. Driving all 43
+actuators through a grasp is open work — the seven-joint arm's IK does not converge on the table
+target from the `stand` keyframe, and the difference between the two is exactly the sort of thing
+the ledger in `docs/the-loop.md` exists to record.
+
+The reduced body does not walk either. The profile records the locomotion numbers separately, and
+that capability is exercised by `examples/mujoco_walk`.
 
 ```bash
 MUJOCO_GL=egl python examples/mujoco_g1/run.py
