@@ -34,6 +34,26 @@ KIND_NAMES = {
 }
 
 
+#: What kind of repair a named scalar field implies, and how far it may drift before it counts.
+#:
+#: A field's name is information, not decoration: comparing `fingertip_below_tcp_mm` tells you a
+#: length is wrong before you know by how much. The pose comparison below is the part that has to
+#: *infer* the kind; for scalars the kind is declared here and the magnitude is measured.
+FIELD_KINDS: dict[str, tuple[str, float]] = {
+    "fingertip_below_tcp_mm": (B3_GEOMETRY, 0.02),
+    "finger_length_mm": (B3_GEOMETRY, 0.02),
+    "cam_lateral_mm": (B3_GEOMETRY, 0.01),
+    "cam_offset_mm": (B3_GEOMETRY, 0.01),
+    "principal_x_px": (B1_FIELD_OF_VIEW, 0.02),
+    "principal_y_px": (B1_FIELD_OF_VIEW, 0.02),
+    "fov_deg": (B1_FIELD_OF_VIEW, 0.02),
+    "jaw_free_travel": (B4_ACTUATOR, 0.05),
+    "jaw_blocked_travel": (B4_ACTUATOR, 0.05),
+}
+#: Fields that are compared but never written back: their units differ by design.
+UNIT_FIELDS = {"jaw_free_travel": "deg", "jaw_blocked_travel": "deg"}
+
+
 @dataclass
 class Observation:
     """What one run left behind: labelled points, frames, and actuator readings.
@@ -47,6 +67,7 @@ class Observation:
     orientations: dict[str, tuple[tuple[float, ...], ...]] = field(default_factory=dict)
     frames: dict[str, np.ndarray] = field(default_factory=dict)
     actuators: dict[str, float] = field(default_factory=dict)
+    fields: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -96,12 +117,15 @@ class Ledger:
         """
         updates: dict[str, float] = {}
         for finding in self.findings:
+            if "field" in finding.evidence:
+                # a measured scalar replaces the modelled one; the field's name is the edit
+                updates[str(finding.evidence["field"])] = float(str(finding.evidence["real"]))
             if finding.kind == B3_GEOMETRY and "scale" in finding.evidence:
-                updates["link_scale"] = float(str(finding.evidence["scale"]))
+                updates.setdefault("link_scale", float(str(finding.evidence["scale"])))
             if finding.kind == B2_ORIENTATION and "axis" in finding.evidence:
-                updates[f"axis_{finding.evidence['axis']}_inverted"] = 1.0
+                updates.setdefault(f"axis_{finding.evidence['axis']}_inverted", 1.0)
             if finding.kind == B4_ACTUATOR and "ratio" in finding.evidence:
-                updates["actuator_ratio"] = float(str(finding.evidence["ratio"]))
+                updates.setdefault("actuator_ratio", float(str(finding.evidence["ratio"])))
         return updates
 
 
@@ -125,8 +149,27 @@ def compare(
     """
     ledger = Ledger()
     shared = [name for name in sim.points if name in real.points]
+    shared_fields = [name for name in sim.fields if name in real.fields]
+    if not shared and not shared_fields:
+        ledger.add(Finding(B3_GEOMETRY, "nothing shared to compare: no points, no fields", 0.0))
+        return ledger
     if not shared:
-        ledger.add(Finding(B3_GEOMETRY, "no shared points to compare", 0.0))
+        # field-only comparison is legitimate: a model can be checked against records that carry
+        # scalars rather than a point cloud
+        for name, (kind, tolerance) in FIELD_KINDS.items():
+            if name not in sim.fields or name not in real.fields:
+                continue
+            want = float(sim.fields[name])
+            got = float(real.fields[name])
+            scale = max(abs(want), abs(got), 1e-9)
+            relative = abs(got - want) / scale
+            if relative > tolerance:
+                ledger.add(Finding(
+                    kind,
+                    f"{name}: model {want:.1f}, measured {got:.1f} ({relative * 100:.0f}% apart)",
+                    relative,
+                    {"field": name, "sim": want, "real": got, "relative": relative},
+                ))
         return ledger
 
     origin = np.zeros(3)
@@ -244,6 +287,24 @@ def compare(
                     {"view": name},
                 )
             )
+
+    # Scalars: the kind comes from what the field is, the magnitude from the comparison.
+    for name, (kind, tolerance) in FIELD_KINDS.items():
+        if name not in sim.fields or name not in real.fields:
+            continue
+        want = float(sim.fields[name])
+        got = float(real.fields[name])
+        scale = max(abs(want), abs(got), 1e-9)
+        relative = abs(got - want) / scale
+        if relative <= tolerance:
+            continue
+        ledger.add(Finding(
+            kind,
+            f"{name}: model {want:.1f}, measured {got:.1f} "
+            f"({relative * 100:.0f}% apart)",
+            relative,
+            {"field": name, "sim": want, "real": got, "relative": relative},
+        ))
 
     # B4: a commanded value is not the value achieved.
     for name in sim.actuators:

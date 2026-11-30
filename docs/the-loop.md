@@ -133,6 +133,22 @@ ledger.to_description_error()   # {'axis_x_inverted': 1.0}
 | 连杆整体放大 1.25 | `B3` 每点按距基座比例偏移 | `link_scale: 0.25` |
 | 度数当比例（指令 0.0115，到达 0.23） | `B4` 指令与到达不符 | `actuator_ratio: 20.0` |
 
+### 用真机既有数据闭环（不重做 probe）
+
+`tools/ledger_dofbot.py` 把**模型**与 dofbot-grasp 仓库里的**记录**对比——标定文件、
+`grasp_success.json`、RESULTS.md 的实测值——没有跑任何新的真机测量：
+
+```
+[B3 geometry]   fingertip_below_tcp_mm: model 9.9,  measured 56.0  (82% apart)
+[B1 field of view] principal_x_px:      model 320.0, measured 269.8 (16% apart)
+写回: {'fingertip_below_tcp_mm': 56.0, 'principal_x_px': 269.8, ...}
+```
+
+写回后同一个任务的**抓取高度偏置从 20 mm 变成 56 mm**——计划变了。
+
+**而可行域没有动**，这本身就是结论：档案里的**可达剖面本来就是量出来的**，所以台账与它一致；
+台账纠正的是**手指长度和主点**，这两项当初是假设的。**台账恰好在档案是猜的地方不同意。**
+
 **为什么"分类"比"数值"重要**：三类故障的修法完全不同——转轴要去查坐标系，缩放要去查模型，
 单位要去查执行器。报告"位姿不一致"等于没报告。
 

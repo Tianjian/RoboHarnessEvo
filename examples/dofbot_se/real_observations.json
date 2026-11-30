@@ -1,0 +1,26 @@
+{
+  "source": "dofbot-grasp: calib/grasp_success.json, calib/intrinsics_wrist.json, RESULTS.md",
+  "note": "Transcribed from that project's records. Not re-measured here: the point of this file is that the loop can close on data that already exists.",
+  "framework": {
+    "zero_pose_tcp_mm": [0.0, 3.0, 397.0],
+    "static_error_deg": 1.5,
+    "settle_s": 1.8
+  },
+  "fingertip_below_tcp_mm": 56.0,
+  "fingertip_source": "RESULTS.md: 'Fingertip offset ~56 mm below the TCP point (contact test)'",
+  "cam_lateral_mm": 57.0,
+  "cam_source": "RESULTS.md: 'camera 26.6 deg at 57 mm off-axis'; MOUNT t_link4_cam_mm = (-58.4, -57.6, -0.7)",
+  "principal_x_px": 269.8,
+  "principal_y_px": 245.7,
+  "intrinsics_source": "calib/intrinsics_wrist.json, RMS 1.06 px; principal point 50 px left of centre",
+  "fov_deg": 26.6,
+  "jaw_free_travel": 139.664,
+  "jaw_blocked_travel": 137.127,
+  "jaw_source": "grasp_success.json and the recorded jaws-close result: free close 139.664 deg, blocked 137.127 deg",
+  "grasp": {
+    "servo_deg": [115.9, 56.6, 50.6, 3.8, 135.0],
+    "gripper_deg": 137.2,
+    "tcp_mm": [-74.5, 153.8, 84.6],
+    "measured_cube_mm": [-17.0, 169.0]
+  }
+}

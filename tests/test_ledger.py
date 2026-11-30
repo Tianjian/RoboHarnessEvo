@@ -6,6 +6,8 @@ offered to the classifier. A ledger that cannot name them is not a ledger, it is
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -108,10 +110,10 @@ def test_a_rotation_of_one_part_is_orientation():
     assert any(f.kind == B2_ORIENTATION and "rotated 90.0 deg" in f.detail for f in ledger.findings)
 
 
-def test_no_shared_points_is_reported_rather_than_silently_empty():
+def test_nothing_shared_is_reported_rather_than_silently_empty():
     ledger = compare(Observation("a", {"x": (1, 0, 0)}), Observation("b", {"y": (1, 0, 0)}))
     assert ledger.findings
-    assert "no shared points" in ledger.findings[0].detail
+    assert "nothing shared" in ledger.findings[0].detail
 
 
 @pytest.mark.parametrize(
@@ -127,3 +129,52 @@ def test_every_kind_has_a_name_a_person_can_read(kind, name):
     from roboharness_evo.ledger import KIND_NAMES
 
     assert KIND_NAMES[kind] == name
+
+
+# ---------------------------------------------------------------------------
+# The real DOFBOT records, transcribed -- no hardware probe is run
+# ---------------------------------------------------------------------------
+
+REAL = Path(__file__).resolve().parents[1] / "examples" / "dofbot_se" / "real_observations.json"
+
+
+def test_the_dofbot_records_are_present_and_cited():
+    import json
+
+    data = json.loads(REAL.read_text())
+    assert data["fingertip_below_tcp_mm"] == 56.0
+    assert "contact test" in data["fingertip_source"]
+    assert data["jaw_source"]
+
+
+def test_the_model_and_the_real_arm_disagree_about_the_finger():
+    """The model puts the fingertip 10 mm below the tool; the arm's contact test said 56."""
+    from roboharness_evo.ledger import Observation
+
+    sim = Observation("model", fields={"fingertip_below_tcp_mm": 9.9, "principal_x_px": 320.0,
+                                       "principal_y_px": 240.0})
+    real = Observation("real", fields={"fingertip_below_tcp_mm": 56.0, "principal_x_px": 269.8,
+                                       "principal_y_px": 245.7})
+    ledger = compare(sim, real)
+    kinds = {finding.kind for finding in ledger.findings}
+    assert B3_GEOMETRY in kinds
+    finger = next(f for f in ledger.findings if f.evidence.get("field") == "fingertip_below_tcp_mm")
+    assert finger.kind == B3_GEOMETRY
+    assert abs(finger.evidence["real"] - 56.0) < 1e-9
+
+
+def test_field_write_back_names_the_measured_value():
+    from roboharness_evo.ledger import Observation
+
+    sim = Observation("model", fields={"fingertip_below_tcp_mm": 9.9})
+    real = Observation("real", fields={"fingertip_below_tcp_mm": 56.0})
+    assert compare(sim, real).to_description_error() == {"fingertip_below_tcp_mm": 56.0}
+
+
+def test_a_principal_point_off_centre_is_field_of_view_not_geometry():
+    from roboharness_evo.ledger import Observation
+
+    sim = Observation("model", fields={"principal_x_px": 320.0})
+    real = Observation("real", fields={"principal_x_px": 269.8})
+    kinds = {finding.kind for finding in compare(sim, real).findings}
+    assert kinds == {B1_FIELD_OF_VIEW}

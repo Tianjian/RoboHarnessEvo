@@ -151,10 +151,10 @@ copy.
 | `profile` · `capability` · `observability` · `eval` · `backends` | **done** |
 | `probe` (reach, look offset, gripper, visibility) | **done**, runnable against a scene |
 | the looking half | `VisionAgent` interface; `PixelAgent` is a labelled fallback |
-| `ledger` | **done** — `compare()` classifies a difference as B1–B4 and proposes the `description_error` edit; validated against injected faults, not yet against a real run |
-| hardware probe | needs an external camera's extrinsics — wiring, not new principle |
+| `ledger` | **done** — `compare()` classifies a difference as B1–B4 and proposes the `description_error` edit. Validated against injected faults, and run on the DOFBOT's own records (`tools/ledger_dofbot.py`): it finds the finger is 56 mm below the tool, not the 9.9 the model claims |
+| hardware probe | needs an external camera's extrinsics — wiring, not new principle. Until then the ledger runs on records already committed, not on a live rig |
 
-74 tests · `ruff` and `mypy` clean · 35 exported names.
+78 tests · `ruff` and `mypy` clean · 35 exported names.
 
 ## License
 
