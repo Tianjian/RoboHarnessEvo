@@ -99,6 +99,24 @@ body_profile.json ──► capability_report.json ──► plan + 场景
 
 ---
 
+## 5.5 这些不是示意图，是产物
+
+两个环的产物在仓库里是可运行的：
+
+| 场景 | 它证明的是哪一环 |
+|---|---|
+| [`examples/mujoco_dofbot`](../examples/mujoco_dofbot) | 左环：仿真按**实测**档案建模（光轴偏移从场景里算出 62 mm，与真机同值） |
+| [`examples/mujoco_g1`](../examples/mujoco_g1) | 左环的边界：datasheet 本体只能产出计划，产出不了证据 |
+| [`examples/mujoco_grasp`](../examples/mujoco_grasp) | 右环：能力层批准的计划被执行并验证（方块升 94 mm） |
+| [`examples/mujoco_gantry`](../examples/mujoco_gantry) | 左环的拒绝：可达域是一个点时，目标偏 140 mm 就不动 |
+
+<p align="center">
+  <img src="../docs/img/mujoco_dofbot.gif" width="420">
+  <img src="../docs/img/mujoco_g1.gif" width="420">
+</p>
+
+<p align="center"><em>左：DOFBOT 按实测档案仿真。右：G1 作为 datasheet 本体。</em></p>
+
 ## 6. 今天的边界
 
 诚实地列出还没做到的：

@@ -20,6 +20,11 @@ to a pose, casts the wrist camera's axis onto the table, and prints `(0, 62) mm`
 the real arm produced. That check is the cheapest way to catch a camera mounted backwards, which
 is exactly the bug the hardware session spent a day on.
 
+![the DOFBOT simulated to its measured profile](https://github.com/Tianjian/RoboHarnessEvo/raw/main/docs/img/mujoco_dofbot.gif)
+
+*Left: the observer camera. Right: the same moment from above, where the jaws and the cube are
+visible side by side.*
+
 ## What works, and what does not
 
 | stage | state |

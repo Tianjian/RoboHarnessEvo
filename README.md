@@ -145,13 +145,34 @@ capability layer before it moves.
 | `dofbot_se` (5 DOF) | `examples/mujoco_dofbot` | OBSERVE → APPROACH → DESCEND → CLOSE | simulated to its measured profile; lift does not hold yet |
 | `unitree-g1` (23 DOF) | `examples/mujoco_g1` | STAND → REACH → DESCEND → CLOSE | datasheet body: it produces plans, not evidence |
 
-<p align="center">
-  <img src="docs/img/mujoco_dofbot.gif" alt="the DOFBOT simulated to its measured profile" width="640">
-</p>
-
-<p align="center"><em>The DOFBOT simulated to its own measured profile: observe 62 mm off the cube,
-approach, descend, close. The lift slips — this scene models rigid fingers, while the real gripper
-is a linkage that lengthens as it closes. That mismatch is the point of the ledger.</em></p>
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/img/mujoco_dofbot.gif" alt="the DOFBOT simulated to its measured profile" width="440"><br>
+      <em><b>dofbot_se</b> — simulated to its own measured profile.<br>
+      Observe 62 mm off the cube, approach, descend, close.<br>
+      The lift slips: this scene models rigid fingers.</em>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/img/mujoco_g1.gif" alt="the G1 standing at a table and reaching" width="440"><br>
+      <em><b>unitree-g1</b> — a datasheet body, so the verdict is<br>
+      <code>UNASSESSABLE</code> (exit 3) and the run says so itself.<br>
+      It reaches; the five-joint chain cannot hold the tool vertical.</em>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/img/mujoco_gantry.gif" alt="the gantry refusing a target off its axis" width="440"><br>
+      <em><b>gantry-demo</b> — one degree of freedom, so its reach is a point.<br>
+      A target 140 mm off the axis is refused and nothing moves.</em>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/img/mujoco_walk.gif" alt="the stepper clearing a step within its capability" width="440"><br>
+      <em><b>stepper-demo</b> — a 50 mm step against a 60 mm capability is cleared;<br>
+      120 mm is refused with both numbers on screen.</em>
+    </td>
+  </tr>
+</table>
 
 ## The plan, executed
 

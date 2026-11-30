@@ -20,7 +20,8 @@
   <worldbody>
     <geom name="floor" type="plane" size="1 1 0.005" material="grid"/>
     <light pos="0.45 -0.35 1.1" dir="-0.35 0.25 -1" diffuse="0.7 0.7 0.7"/>
-    <camera name="observer" pos="0.62 -0.50 0.30" xyaxes="0.7071 0.7071 -0.0000 -0.1573 0.1573 0.9750" fovy="41"/>
+    <camera name="top" pos="0.0 0.115 0.40" xyaxes="1 0 0 0 1 0" fovy="30"/>
+    <camera name="observer" pos="0.40 -0.33 0.22" xyaxes="0.7322 0.6811 -0.0000 -0.1526 0.1640 0.9746" fovy="41"/>
 
     <body name="base" pos="0 0 0.03">
       <geom type="cylinder" size="0.030 0.030" pos="0 0 -0.030" material="dark"/>

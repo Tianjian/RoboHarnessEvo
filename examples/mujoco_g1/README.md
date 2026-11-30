@@ -20,6 +20,11 @@ certainly do this; nobody measured this body, and the harness will not lend a nu
 earned. That is the difference between this scene and the DOFBOT one, where the numbers came from
 the hardware.
 
+![the G1 standing at a table and reaching](https://github.com/Tianjian/RoboHarnessEvo/raw/main/docs/img/mujoco_g1.gif)
+
+*Two camera angles on the same run: the body stands at the table, the arm reaches the cube, and the
+jaws close beside it rather than on it.*
+
 ## What works, and what does not
 
 | stage | state |

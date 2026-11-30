@@ -132,7 +132,7 @@ def main() -> int:
 
     def grab() -> None:
         views = []
-        for camera in ("wrist", "observer"):
+        for camera in ("observer", "top"):
             renderer.update_scene(arm.data, camera=camera)
             views.append(np.ascontiguousarray(renderer.render()[:, :, ::-1]))
         strip = np.hstack(views)

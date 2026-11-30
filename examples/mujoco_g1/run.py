@@ -119,7 +119,7 @@ def main() -> int:
 
     def grab() -> None:
         views = []
-        for camera in ("head", "overhead"):
+        for camera in ("side", "overhead"):
             renderer.update_scene(robot.data, camera=camera)
             views.append(np.ascontiguousarray(renderer.render()[:, :, ::-1]))
         strip = np.hstack(views)
