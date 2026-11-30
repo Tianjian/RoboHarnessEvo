@@ -89,7 +89,7 @@ def main() -> int:
     if image is None:
         raise SystemExit(f"cannot read {args.image}")
     for name, (u, v) in zip(names, pixels, strict=True):
-        point = (int(round(u)), int(round(v)))
+        point = (round(u), round(v))
         cv2.drawMarker(image, point, (0, 255, 0), cv2.MARKER_CROSS, 26, 2)
         cv2.putText(image, name.split(" ")[0], (point[0] + 14, point[1] - 8),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1, cv2.LINE_AA)
