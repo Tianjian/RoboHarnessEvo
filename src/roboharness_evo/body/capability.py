@@ -29,8 +29,9 @@ class TaskSpec:
     observe_height_m: float = 0.149
     #: Where the tool sits while observing. The camera is bolted off the tool axis, so the tool
     #: is *not* over the target during observation; this is the pose the plan parks at and the
-    #: window is measured from there.
-    observe_tool_xy_m: tuple[float, float] = (0.0, 0.104)
+    #: window is measured from there. Default is the base, which suits a body that observes from
+    #: directly above its own origin; a real observation pose should be stated, not inherited.
+    observe_tool_xy_m: tuple[float, float] = (0.0, 0.0)
 
 
 @dataclass(frozen=True)

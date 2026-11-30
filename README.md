@@ -45,7 +45,7 @@ Three things that session proved, and that this package encodes:
 ```bash
 pip install -e .
 python -m roboharness_evo.cli capability \
-    --body examples/dofbot_se/body_profile.json --target-x 0 --target-y 0.141
+    --body examples/dofbot_se/body_profile.json --observe-tool-y 0.104 --target-x 0 --target-y 0.141
 ```
 
 ```
@@ -85,11 +85,11 @@ size, it is whether anybody measured them.
 
 ```bash
 # the measured arm, at a target it can work with
-evo capability --body examples/dofbot_se/body_profile.json --target-x 0 --target-y 0.141
+evo capability --body examples/dofbot_se/body_profile.json --observe-tool-y 0.104 --target-x 0 --target-y 0.141
 #   FEASIBLE ... exit 0
 
 # the same arm, 24 mm further out: the grasp is reachable, the ascent above it is not
-evo capability --body examples/dofbot_se/body_profile.json --target-x 0 --target-y 0.165
+evo capability --body examples/dofbot_se/body_profile.json --observe-tool-y 0.104 --target-x 0 --target-y 0.165
 #   INFEASIBLE ... exit 2
 
 # the humanoid, from datasheet numbers only

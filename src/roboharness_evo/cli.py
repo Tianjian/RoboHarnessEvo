@@ -29,6 +29,7 @@ def cmd_capability(args: argparse.Namespace) -> int:
         approach_height_m=args.approach_height,
         observe_camera=args.camera,
         observe_height_m=args.observe_height,
+        observe_tool_xy_m=(args.observe_tool_x, args.observe_tool_y),
     )
     report = assess(task, body)
     print(report.describe())
@@ -122,6 +123,13 @@ def main(argv: list[str] | None = None) -> int:
     cap.add_argument("--grasp-height", type=float, default=0.010)
     cap.add_argument("--approach-height", type=float, default=0.065)
     cap.add_argument("--observe-height", type=float, default=0.149)
+    cap.add_argument(
+        "--observe-tool-x",
+        type=float,
+        default=0.0,
+        help="where the tool sits while observing (metres)",
+    )
+    cap.add_argument("--observe-tool-y", type=float, default=0.0)
     cap.add_argument("--camera", default="wrist")
     cap.add_argument("--json", default=None, help="write the report here")
     cap.set_defaults(func=cmd_capability)
