@@ -1,0 +1,60 @@
+<mujoco model="gantry">
+  <!-- The one-degree-of-freedom body from the original roboharness grasp fixture: a vertical slide
+       carrying a parallel jaw over a table. Its reach is a single point, which is what the
+       capability layer records as max_radius 0. -->
+  <option timestep="0.002" gravity="0 0 -9.81"/>
+
+  <visual>
+    <headlight ambient="0.3 0.3 0.3" diffuse="0.5 0.5 0.5"/>
+  </visual>
+
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" rgb1="0.88 0.90 0.92" rgb2="0.74 0.77 0.80"
+             width="256" height="256"/>
+    <material name="grid" texture="grid" texrepeat="6 6" reflectance="0.05"/>
+    <material name="link" rgba="0.86 0.88 0.90 1"/>
+    <material name="dark" rgba="0.20 0.22 0.26 1"/>
+    <material name="cube" rgba="0.90 0.65 0.18 1"/>
+  </asset>
+
+  <worldbody>
+    <geom name="floor" type="plane" size="1 1 0.01" material="grid"/>
+    <light pos="0.4 0.4 1.2" dir="-0.3 -0.3 -1" diffuse="0.7 0.7 0.7"/>
+    <camera name="observer" pos="0.95 -0.75 0.55" xyaxes="0.6441 0.7649 -0.0000 -0.2075 0.1747 0.9625" fovy="41"/>
+
+    <body name="mast" pos="0 0 0.35">
+      <geom type="cylinder" size="0.020 0.35" pos="0 0 -0.35" material="dark"/>
+      <body name="slide" pos="0 0 0">
+        <joint name="z" type="slide" axis="0 0 -1" range="-0.25 0.02" damping="40" armature="0.01"/>
+        <geom type="box" size="0.030 0.024 0.020" pos="0 0 -0.020" material="link"/>
+        <camera name="top" pos="0 0 0.02" xyaxes="1 0 0 0 1 0" fovy="48"/>
+        <body name="gripper" pos="0 0 -0.040">
+          <geom name="palm" type="box" size="0.020 0.026 0.012" material="dark"/>
+          <body name="finger_left" pos="0 -0.028 -0.036">
+            <joint name="jaw_left" type="slide" axis="0 1 0" range="0 0.0115" damping="4" armature="0.002"/>
+            <geom name="finger_left" type="box" size="0.004 0.003 0.020" material="dark"
+                  friction="1.6 0.02 0.002"/>
+          </body>
+          <body name="finger_right" pos="0 0.028 -0.036">
+            <joint name="jaw_right" type="slide" axis="0 -1 0" range="0 0.0115" damping="4" armature="0.002"/>
+            <geom name="finger_right" type="box" size="0.004 0.003 0.020" material="dark"
+                  friction="1.6 0.02 0.002"/>
+          </body>
+        </body>
+      </body>
+    </body>
+
+    <body name="cube" pos="0 0 0.015">
+      <joint name="cube_free" type="free"/>
+      <geom type="box" size="0.015 0.015 0.015" material="cube" mass="0.02"
+            friction="1.6 0.05 0.002" condim="4"/>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="a_z" joint="z" kp="1500" forcerange="-120 120" ctrlrange="-0.25 0.02"/>
+    <position name="a_jaw_l" joint="jaw_left" kp="400" forcerange="-40 40" ctrlrange="0 0.0115"/>
+    <position name="a_jaw_r" joint="jaw_right" kp="400" forcerange="-40 40"
+              ctrlrange="0 0.0115"/>
+  </actuator>
+</mujoco>

@@ -1,0 +1,51 @@
+{
+  "id": "cylindrical-demo",
+  "dof": 4,
+  "description_source": "measured",
+  "description_error": {},
+  "repeatability_mm": 0.5,
+  "static_error_deg": {},
+  "settle_s": 0.4,
+  "actuators": {
+    "gripper": {
+      "unit": "fraction",
+      "open_value": 0.0,
+      "closed_value": 1.0,
+      "travel_m": 0.0115,
+      "linkage": "parallel",
+      "finger_shortens_when_open_m": 0.020
+    }
+  },
+  "sensors": {
+    "jaw_travel": {
+      "observable": true,
+      "sufficient": true,
+      "why": "the jaw slide reports its position, and the cube blocks it"
+    },
+    "grasp_vision": {
+      "observable": false,
+      "sufficient": false,
+      "why": "at the grasp height the cube is under the jaws and out of the 26.6 deg field"
+    }
+  },
+  "reach_samples": [
+    {"height_m": 0.000, "max_radius_m": 0.250, "tool_orientation": "vertical"},
+    {"height_m": 0.010, "max_radius_m": 0.250, "tool_orientation": "vertical"},
+    {"height_m": 0.065, "max_radius_m": 0.250, "tool_orientation": "vertical"},
+    {"height_m": 0.150, "max_radius_m": 0.250, "tool_orientation": "vertical"}
+  ],
+  "cameras": [
+    {
+      "name": "wrist",
+      "fx": 1017.0,
+      "fy": 1017.0,
+      "cx": 240.0,
+      "cy": 180.0,
+      "fov_deg": 26.6,
+      "image_size": [480, 360],
+      "look_offset_xy_m": [0.0, -0.057],
+      "mount_offset_m": [0.0, -0.057, 0.030],
+      "extrinsics_measured": true
+    }
+  ]
+}

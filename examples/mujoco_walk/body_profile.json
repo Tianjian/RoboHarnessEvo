@@ -1,0 +1,39 @@
+{
+  "id": "stepper-demo",
+  "dof": 3,
+  "description_source": "measured",
+  "description_error": {},
+  "repeatability_mm": 2.0,
+  "static_error_deg": {},
+  "settle_s": 0.5,
+  "actuators": {},
+  "sensors": {
+    "forward_slide": {
+      "observable": true,
+      "sufficient": true,
+      "why": "the rail reports its position"
+    }
+  },
+  "reach_samples": [],
+  "locomotion": {
+    "max_step_height_m": 0.060,
+    "max_slope_deg": 8.0,
+    "range_m": 2.4,
+    "speed_mps": 0.8,
+    "measured": true
+  },
+  "cameras": [
+    {
+      "name": "observer",
+      "fx": 520.0,
+      "fy": 520.0,
+      "cx": 240.0,
+      "cy": 180.0,
+      "fov_deg": 45.0,
+      "image_size": [480, 360],
+      "look_offset_xy_m": [0.0, 0.0],
+      "mount_offset_m": [0.0, 0.0, 0.0],
+      "extrinsics_measured": true
+    }
+  ]
+}

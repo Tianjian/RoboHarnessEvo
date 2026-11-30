@@ -1,0 +1,49 @@
+{
+  "id": "gantry-demo",
+  "dof": 1,
+  "description_source": "measured",
+  "description_error": {},
+  "repeatability_mm": 0.2,
+  "static_error_deg": {},
+  "settle_s": 0.3,
+  "actuators": {
+    "gripper": {
+      "unit": "fraction",
+      "open_value": 0.0,
+      "closed_value": 1.0,
+      "travel_m": 0.0115,
+      "linkage": "rigid"
+    }
+  },
+  "sensors": {
+    "jaw_travel": {
+      "observable": true,
+      "sufficient": true,
+      "why": "the jaw slide reports its position and the cube blocks it"
+    },
+    "grasp_vision": {
+      "observable": true,
+      "sufficient": true,
+      "why": "the top camera sits above the slide and outside the jaws"
+    }
+  },
+  "reach_samples": [
+    {"height_m": 0.000, "max_radius_m": 0.0, "measured": true},
+    {"height_m": 0.100, "max_radius_m": 0.0, "measured": true},
+    {"height_m": 0.200, "max_radius_m": 0.0, "measured": true}
+  ],
+  "cameras": [
+    {
+      "name": "top",
+      "fx": 700.0,
+      "fy": 700.0,
+      "cx": 240.0,
+      "cy": 180.0,
+      "fov_deg": 48.0,
+      "image_size": [480, 360],
+      "look_offset_xy_m": [0.0, 0.0],
+      "mount_offset_m": [0.0, 0.0, 0.0],
+      "extrinsics_measured": true
+    }
+  ]
+}

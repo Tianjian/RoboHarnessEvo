@@ -1,0 +1,50 @@
+<mujoco model="stepper">
+  <!-- A walking body reduced to what the capability layer reasons about: a chassis that advances
+       along a rail, two legs that can lift to clear a step, and an obstacle whose height is
+       compared against the body's step capability before anything moves. The rail stands in for
+       balance, which is a control problem this example is not about. -->
+  <option timestep="0.002" gravity="0 0 -9.81"/>
+
+  <visual>
+    <headlight ambient="0.32 0.32 0.32" diffuse="0.5 0.5 0.5"/>
+  </visual>
+
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" rgb1="0.88 0.90 0.92" rgb2="0.74 0.77 0.80"
+             width="256" height="256"/>
+    <material name="grid" texture="grid" texrepeat="8 8" reflectance="0.05"/>
+    <material name="body" rgba="0.30 0.45 0.62 1"/>
+    <material name="leg" rgba="0.22 0.24 0.28 1"/>
+    <material name="step" rgba="0.90 0.55 0.20 1"/>
+  </asset>
+
+  <worldbody>
+    <geom name="floor" type="plane" size="2 2 0.01" material="grid"/>
+    <light pos="0.6 0.4 1.6" dir="-0.3 -0.2 -1" diffuse="0.7 0.7 0.7"/>
+    <camera name="observer" pos="1.15 -0.95 0.75" xyaxes="0.8046 0.5939 -0.0000 -0.1640 0.2222 0.9611" fovy="45"/>
+
+    <body name="chassis" pos="0 0 0.16">
+      <joint name="forward" type="slide" axis="0 1 0" range="0 2.6" damping="30"/>
+      <geom type="box" size="0.11 0.09 0.045" material="body"/>
+      <body name="leg_left" pos="0.06 -0.02 -0.045">
+        <joint name="lift_left" type="slide" axis="0 0 -1" range="-0.10 0.0" damping="6"/>
+        <geom type="box" size="0.025 0.020 0.090" pos="0 0 -0.090" material="leg"/>
+      </body>
+      <body name="leg_right" pos="-0.06 -0.02 -0.045">
+        <joint name="lift_right" type="slide" axis="0 0 -1" range="-0.10 0.0" damping="6"/>
+        <geom type="box" size="0.025 0.020 0.090" pos="0 0 -0.090" material="leg"/>
+      </body>
+    </body>
+
+    <body name="step" pos="0 1.20 0.0">
+      <geom name="step_box" type="box" size="0.20 0.06 0.03" pos="0 0 0.03" material="step"
+            contype="0" conaffinity="0"/>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="a_fwd" joint="forward" kp="400" forcerange="-200 200" ctrlrange="0 2.6"/>
+    <position name="a_lift_l" joint="lift_left" kp="600" forcerange="-120 120" ctrlrange="-0.10 0"/>
+    <position name="a_lift_r" joint="lift_right" kp="600" forcerange="-120 120" ctrlrange="-0.10 0"/>
+  </actuator>
+</mujoco>

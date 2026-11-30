@@ -15,7 +15,6 @@ rather than assumed.
 from __future__ import annotations
 
 import argparse
-import json
 import math
 from pathlib import Path
 
@@ -24,6 +23,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 SCENE = ROOT / "examples" / "mujoco_grasp" / "scene.xml"
+PROFILE = ROOT / "examples" / "mujoco_grasp" / "body_profile.json"
 FPS = 30
 TIP_BELOW_GRIPPER = 0.072  # finger geometry with the linkage extended (closed)
 RADIUS_AT_ZERO_SLIDE = 0.090  # q2 = radius - this
@@ -126,14 +126,31 @@ def main() -> int:
 
     import cv2
 
-    profile = json.loads((ROOT / "examples/dofbot_se/body_profile.json").read_text())
-    bias = profile["actuators"]["gripper"]["finger_shortens_when_open_m"]
-    fov = profile["cameras"][0]["fov_deg"]
+    # The capability layer runs first, on this body's own profile. If it refuses, nothing moves.
+    # A demo that skipped the gate would be showing a plan nobody checked.
+    from roboharness_evo.body.capability import TaskSpec, assess
+    from roboharness_evo.body.profile import load as load_profile
+
+    body = load_profile(PROFILE)
+    bias = body.actuators["gripper"].finger_shortens_when_open_m
+    fov = body.camera("wrist").fov_deg
     cube_xy = (0.0, 0.140)
     grasp_tip_z = 0.010 + bias
-    print(
-        f"profile: grasp bias {bias * 1000:.0f} mm, camera {fov} deg -> tip {grasp_tip_z * 1000:.0f} mm"
+    report = assess(
+        TaskSpec(
+            "grasp",
+            cube_xy,
+            observe_camera="wrist",
+            observe_tool_xy_m=(0.0, 0.140 - body.camera("wrist").look_offset_xy_m[1]),
+            observe_height_m=0.150,
+        ),
+        body,
     )
+    print(report.describe())
+    if report.verdict.exit_code != 0:
+        print(f"refusing to move: {report.reason}")
+        return report.verdict.exit_code
+    print(f"bias {bias * 1000:.0f} mm, camera {fov} deg -> descent tip {grasp_tip_z * 1000:.0f} mm")
 
     arm = CylindricalArm()
     mujoco.mj_forward(arm.model, arm.data)

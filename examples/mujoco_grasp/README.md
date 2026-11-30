@@ -10,11 +10,17 @@ MUJOCO_GL=egl python examples/mujoco_grasp/run.py
 ```
 
 ```
-profile: grasp bias 20 mm, camera 26.6 deg -> tip 30 mm
+FEASIBLE: grasp on cylindrical-demo -- feasible
+  see window 71 mm at (0, 140) mm; target radius 140 mm; reach 250 mm at grasp, 250 mm at approach
+  grasp_height_bias_m = 0.02
+bias 20 mm, camera 26.6 deg -> descent tip 30 mm
 measured look offset (0, -57) mm, window 71 mm
-jaw closed to -19.27 mm of 11.5 mm -> blocked
 cube rose 93.8 mm
 ```
+
+The run **asks the capability layer first**, on this body's own profile
+(`examples/mujoco_grasp/body_profile.json`), and refuses to move if it says no. A demo that skipped
+that gate would be showing a plan nobody checked.
 
 ![the stages executed](https://github.com/Tianjian/RoboHarnessEvo/raw/main/docs/img/mujoco_grasp.gif)
 

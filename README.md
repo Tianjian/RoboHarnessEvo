@@ -106,6 +106,19 @@ evo capability --body examples/g1_humanoid/body_profile.json --camera overhead \
 #   FEASIBLE (unverified) ... exit 3
 ```
 
+## One simulation per configuration
+
+Each example body has a MuJoCo scene for the stages that body actually has, and each run asks the
+capability layer before it moves.
+
+| body | scene | stages | what the clip shows |
+|---|---|---|---|
+| `cylindrical-demo` (4 DOF) | `examples/mujoco_grasp` | PARK → OBSERVE → APPROACH → DESCEND → CLOSE → LIFT → VERIFY | the approved plan executed; the cube rises 94 mm |
+| `gantry-demo` (1 DOF) | `examples/mujoco_gantry` | — | the **refusal**: a target 140 mm off a slide that reaches one point |
+| `stepper-demo` (walking) | `examples/mujoco_walk` | STAND → WALK → STEP → GOAL | a 50 mm step cleared, a 120 mm step refused |
+| `dofbot_se` (5 DOF) | — | capability only | no Mujoco body; its numbers are the real arm's |
+| `unitree-g1` (23 DOF) | — | capability only | datasheet, never measured, so nothing to simulate |
+
 ## The plan, executed
 
 The capability layer says what a body can do. `examples/mujoco_grasp/` runs the plan it approves on
