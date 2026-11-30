@@ -33,7 +33,8 @@ def model_observation(profile_path: Path) -> Observation:
 
     profile = load(profile_path)
     model = mujoco.MjModel.from_xml_path(
-        str(ROOT / "examples" / "mujoco_dofbot" / "assets" / "dofbot_se.xml"))
+        str(ROOT / "examples" / "mujoco_dofbot" / "assets" / "dofbot_se.xml")
+    )
     data = mujoco.MjData(model)
     mujoco.mj_forward(model, data)
 
@@ -63,10 +64,16 @@ def real_observation(path: Path) -> Observation:
     data = json.loads(path.read_text())
     return Observation(
         name="real",
-        fields={name: float(data[name]) for name in (
-            "fingertip_below_tcp_mm", "cam_lateral_mm", "principal_x_px",
-            "principal_y_px", "fov_deg",
-        )},
+        fields={
+            name: float(data[name])
+            for name in (
+                "fingertip_below_tcp_mm",
+                "cam_lateral_mm",
+                "principal_x_px",
+                "principal_y_px",
+                "fov_deg",
+            )
+        },
     )
 
 
@@ -107,14 +114,20 @@ def main() -> int:
     before = assess(TaskSpec("grasp", target, observe_tool_xy_m=(0.0, 0.103)), original)
     after = assess(TaskSpec("grasp", target, observe_tool_xy_m=(0.0, 0.103)), revised)
     print(f"\nthe same task at {target[1] * 1000:.0f} mm:")
-    print(f"  before the ledger: {before.verdict.value}, bias "
-          f"{before.derived_parameters.get('grasp_height_bias_m', 0) * 1000:.0f} mm")
-    print(f"  after  the ledger: {after.verdict.value}, bias "
-          f"{after.derived_parameters.get('grasp_height_bias_m', 0) * 1000:.0f} mm")
-    print("\nthe boundary did not move, and that is the finding: the profile already had the reach "
-          "measured, so the ledger agrees with it. What it corrected was the finger length and the "
-          "principal point, which had been assumed. The ledger disagrees exactly where the profile "
-          "was guessed.")
+    print(
+        f"  before the ledger: {before.verdict.value}, bias "
+        f"{before.derived_parameters.get('grasp_height_bias_m', 0) * 1000:.0f} mm"
+    )
+    print(
+        f"  after  the ledger: {after.verdict.value}, bias "
+        f"{after.derived_parameters.get('grasp_height_bias_m', 0) * 1000:.0f} mm"
+    )
+    print(
+        "\nthe boundary did not move, and that is the finding: the profile already had the reach "
+        "measured, so the ledger agrees with it. What it corrected was the finger length and the "
+        "principal point, which had been assumed. The ledger disagrees exactly where the profile "
+        "was guessed."
+    )
     kinds = {f.kind for f in ledger.findings}
     return 0 if B3_GEOMETRY in kinds else 1
 

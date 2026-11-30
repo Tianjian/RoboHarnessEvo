@@ -61,21 +61,21 @@ def test_a_datasheet_body_is_still_refused_when_it_cannot():
 
 def test_a_one_dof_body_goes_through_the_same_contract():
     """A gantry and a humanoid are the same kind of object to the capability layer."""
-    under = run("slide_gantry", y=0.0, camera="top")
-    assert under.feasible and under.verdict is Verdict.UNASSESSABLE
+    under = run("mujoco_gantry", y=0.0, camera="top")
+    assert under.feasible and under.verdict is Verdict.PASS
 
-    away = run("slide_gantry", y=0.140, camera="top")
+    away = run("mujoco_gantry", y=0.140, camera="top")
     assert away.verdict is Verdict.INFEASIBLE
     assert "observation window" in away.reason
 
 
 def test_a_one_dof_body_reaches_only_straight_down():
-    report = run("slide_gantry", y=0.0, camera="top")
+    report = run("mujoco_gantry", y=0.0, camera="top")
     assert report.regions is not None
     assert report.regions.reach_radius_grasp_m == 0.0
 
 
-@pytest.mark.parametrize("name", ["dofbot_se", "g1_humanoid", "slide_gantry"])
+@pytest.mark.parametrize("name", ["dofbot_se", "g1_humanoid", "mujoco_gantry"])
 def test_every_example_loads_and_answers(name):
     profile = body(name)
     assert profile.id

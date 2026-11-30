@@ -92,38 +92,56 @@ def plan_reach(profile, *, radii=(0.08, 0.12, 0.16, 0.19), heights=(0.010, 0.065
         for radius in radii:
             if radius > MAX_RADIUS_M:
                 continue
-            plan.steps.append(PlanStep(
-                "move", f"tool -> r={radius * 1000:.0f} z={height * 1000:.0f}",
-                "arrival within 6 mm counts as reachable at this radius",
-            ))
+            plan.steps.append(
+                PlanStep(
+                    "move",
+                    f"tool -> r={radius * 1000:.0f} z={height * 1000:.0f}",
+                    "arrival within 6 mm counts as reachable at this radius",
+                )
+            )
     return plan
 
 
 def plan_look_offset() -> Plan:
     """One pose; the optical axis is cast onto the table from the read-back, not assumed."""
-    return Plan("look_offset", [PlanStep(
-        "move", "tool -> (0, 90, 30) mm",
-        "project the wrist axis to the table and subtract the tool position",
-    )])
+    return Plan(
+        "look_offset",
+        [
+            PlanStep(
+                "move",
+                "tool -> (0, 90, 30) mm",
+                "project the wrist axis to the table and subtract the tool position",
+            )
+        ],
+    )
 
 
 def plan_gripper() -> Plan:
     """Open and close on nothing: this is the free-close reference every later close is judged by."""
     plan = Plan("gripper")
     for fraction in np.linspace(0.0, 1.0, MAX_JAW_STEPS):
-        plan.steps.append(PlanStep(
-            "jaw", f"grip -> {fraction:.2f}",
-            "read servo 6 back; the range it sweeps is the travel this body has",
-        ))
+        plan.steps.append(
+            PlanStep(
+                "jaw",
+                f"grip -> {fraction:.2f}",
+                "read servo 6 back; the range it sweeps is the travel this body has",
+            )
+        )
     return plan
 
 
 def plan_visibility() -> Plan:
     """One pose, no motion beyond it: the judgement is over frames, not over joints."""
-    return Plan("visibility", [PlanStep(
-        "look", "tool -> (0, 140, 30) mm",
-        "capture the observer frame; the wrist frame is captured too but cannot see the cube here",
-    )])
+    return Plan(
+        "visibility",
+        [
+            PlanStep(
+                "look",
+                "tool -> (0, 140, 30) mm",
+                "capture the observer frame; the wrist frame is captured too but cannot see the cube here",
+            )
+        ],
+    )
 
 
 PLANNERS = {
@@ -253,12 +271,18 @@ class HardwareContext:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--probe", choices=sorted(PLANNERS), default=None,
-                    help="which probe's plan to print; omit to list them all")
-    ap.add_argument("--yes", action="store_true",
-                    help="actually move the arm. Without it nothing is touched")
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--probe",
+        choices=sorted(PLANNERS),
+        default=None,
+        help="which probe's plan to print; omit to list them all",
+    )
+    ap.add_argument(
+        "--yes", action="store_true", help="actually move the arm. Without it nothing is touched"
+    )
     args = ap.parse_args(argv)
 
     from roboharness_evo.body.profile import load
@@ -276,8 +300,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not args.yes:
         print("dry run: no motion. Re-run with --yes to execute this plan on the arm.")
-        print("before you do: the probe drives the tool until it fails to arrive, and it is bounded "
-              f"at {MAX_RADIUS_M * 1000:.0f} mm for that reason.")
+        print(
+            "before you do: the probe drives the tool until it fails to arrive, and it is bounded "
+            f"at {MAX_RADIUS_M * 1000:.0f} mm for that reason."
+        )
         return 0
 
     context = HardwareContext()

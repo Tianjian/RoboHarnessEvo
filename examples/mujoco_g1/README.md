@@ -68,3 +68,8 @@ and the body blamed for it. Both are now in the record.
 | `assets/*.STL` | its meshes, decimated 36 MB → 19 MB |
 | `scene.xml` | the model + a table + a cube + two cameras + the pelvis weld |
 | `check_model.py` | loads the scene and reports what is in it |
+
+## The recording
+
+`docs/img/mujoco_g1.gif` is the clip embedded above; the full-resolution video is
+[`docs/img/mujoco_g1.mp4`](../../docs/img/mujoco_g1.mp4) (the real Menagerie model).

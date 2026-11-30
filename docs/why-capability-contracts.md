@@ -42,6 +42,13 @@ The gate was green — 4 of 4 — over a robot whose gripper never opened.
 <p align="center"><em>The boundary as the plan crosses it: inside the window and inside reach at
 130 mm; at 165 mm the grasp is still reachable and the ascent above it is not.</em></p>
 
+<p align="center">
+  <img src="img/checks.png" alt="the four checks in order: observe, reach at grasp, reach at approach, verdict" width="720">
+</p>
+
+<p align="center"><em>The four checks in the order they are made. Each one can pass while the next
+fails, which is why a single "can it grasp" boolean was never enough.</em></p>
+
 ## What replaces them
 
 | assumption | replacement |

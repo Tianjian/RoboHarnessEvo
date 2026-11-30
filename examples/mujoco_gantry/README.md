@@ -32,8 +32,20 @@ INFEASIBLE: target at radius 140 mm exceeds reach 0 mm at grasp height;
 That the body is one slide rather than five joints changes nothing about the contract: the check
 asks about windows and radii.
 
+## The same body, two provenances
+
+This fixture was first recorded as a **datasheet** profile and answered `UNASSESSABLE` (exit 3) —
+correct, because nobody had measured it. Recording the same numbers as measured flips it to `PASS`,
+and that flip is the whole point of `description_source`: the digits did not change, the *claim about
+them* did. The datasheet twin has been removed so there is one profile per body.
+
 ## Provenance
 
 The MJCF comes from roboharness (`examples/demos/mujoco/fixture.py`), which is this project's
 predecessor. It is included so the one-degree-of-freedom case is demonstrated on a body that was
 actually designed for it, rather than on an approximation of one.
+
+## The recording
+
+`docs/img/mujoco_gantry.gif` is the clip embedded above; the full-resolution video is
+[`docs/img/mujoco_gantry.mp4`](../../docs/img/mujoco_gantry.mp4) (roboharness's own fixture).

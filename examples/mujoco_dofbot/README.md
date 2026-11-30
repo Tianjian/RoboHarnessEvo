@@ -63,3 +63,8 @@ illustrate it. The fix is not a better copy; it is to stop copying.
 
 `assets/dofbot_se.xml` and its meshes are from the dofbot-grasp project, decimated 16 MB → 5.8 MB
 for repository size; collision geometry untouched. See `assets/README.md`.
+
+## The recording
+
+`docs/img/mujoco_dofbot.gif` is the clip embedded above; the full-resolution video is
+[`docs/img/mujoco_dofbot.mp4`](../../docs/img/mujoco_dofbot.mp4) (the shipped controller).

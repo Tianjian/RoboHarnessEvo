@@ -13,14 +13,15 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from observer_project import look_at, project  # noqa: E402
 
-EXTRINSICS = json.loads(
-    (ROOT / "examples" / "dofbot_se" / "observer_extrinsics.json").read_text())
+EXTRINSICS = json.loads((ROOT / "examples" / "dofbot_se" / "observer_extrinsics.json").read_text())
 
 
 def test_the_camera_rotation_is_right_handed():
-    rotation = look_at(np.array(EXTRINSICS["position_mm"], float),
-                       np.array(EXTRINSICS["aim_mm"], float),
-                       np.array(EXTRINSICS["up"], float))
+    rotation = look_at(
+        np.array(EXTRINSICS["position_mm"], float),
+        np.array(EXTRINSICS["aim_mm"], float),
+        np.array(EXTRINSICS["up"], float),
+    )
     assert abs(np.linalg.det(rotation) - 1.0) < 1e-9
 
 

@@ -164,12 +164,14 @@ def compare(
             scale = max(abs(want), abs(got), 1e-9)
             relative = abs(got - want) / scale
             if relative > tolerance:
-                ledger.add(Finding(
-                    kind,
-                    f"{name}: model {want:.1f}, measured {got:.1f} ({relative * 100:.0f}% apart)",
-                    relative,
-                    {"field": name, "sim": want, "real": got, "relative": relative},
-                ))
+                ledger.add(
+                    Finding(
+                        kind,
+                        f"{name}: model {want:.1f}, measured {got:.1f} ({relative * 100:.0f}% apart)",
+                        relative,
+                        {"field": name, "sim": want, "real": got, "relative": relative},
+                    )
+                )
         return ledger
 
     origin = np.zeros(3)
@@ -298,13 +300,14 @@ def compare(
         relative = abs(got - want) / scale
         if relative <= tolerance:
             continue
-        ledger.add(Finding(
-            kind,
-            f"{name}: model {want:.1f}, measured {got:.1f} "
-            f"({relative * 100:.0f}% apart)",
-            relative,
-            {"field": name, "sim": want, "real": got, "relative": relative},
-        ))
+        ledger.add(
+            Finding(
+                kind,
+                f"{name}: model {want:.1f}, measured {got:.1f} ({relative * 100:.0f}% apart)",
+                relative,
+                {"field": name, "sim": want, "real": got, "relative": relative},
+            )
+        )
 
     # B4: a commanded value is not the value achieved.
     for name in sim.actuators:

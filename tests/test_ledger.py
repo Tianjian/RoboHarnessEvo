@@ -151,10 +151,14 @@ def test_the_model_and_the_real_arm_disagree_about_the_finger():
     """The model puts the fingertip 10 mm below the tool; the arm's contact test said 56."""
     from roboharness_evo.ledger import Observation
 
-    sim = Observation("model", fields={"fingertip_below_tcp_mm": 9.9, "principal_x_px": 320.0,
-                                       "principal_y_px": 240.0})
-    real = Observation("real", fields={"fingertip_below_tcp_mm": 56.0, "principal_x_px": 269.8,
-                                       "principal_y_px": 245.7})
+    sim = Observation(
+        "model",
+        fields={"fingertip_below_tcp_mm": 9.9, "principal_x_px": 320.0, "principal_y_px": 240.0},
+    )
+    real = Observation(
+        "real",
+        fields={"fingertip_below_tcp_mm": 56.0, "principal_x_px": 269.8, "principal_y_px": 245.7},
+    )
     ledger = compare(sim, real)
     kinds = {finding.kind for finding in ledger.findings}
     assert B3_GEOMETRY in kinds

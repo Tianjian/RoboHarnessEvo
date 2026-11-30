@@ -49,8 +49,11 @@ def test_without_yes_no_context_is_ever_constructed(monkeypatch):
 
 
 def test_listing_every_plan_touches_nothing(monkeypatch):
-    monkeypatch.setattr(probe_hardware, "HardwareContext",
-                        lambda *a, **k: (_ for _ in ()).throw(AssertionError("built")))
+    monkeypatch.setattr(
+        probe_hardware,
+        "HardwareContext",
+        lambda *a, **k: (_ for _ in ()).throw(AssertionError("built")),
+    )
     assert probe_hardware.main([]) == 0
 
 
@@ -61,8 +64,9 @@ def test_importing_the_script_does_not_import_the_arm_driver():
         "import probe_hardware;"
         "print('dofbot_grasp' in sys.modules, 'serial' in sys.modules)"
     )
-    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True,
-                         check=True).stdout.strip()
+    out = subprocess.run(
+        [sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.strip()
     assert out == "False False", out
 
 

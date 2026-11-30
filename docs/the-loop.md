@@ -122,7 +122,7 @@ body_profile.json ──► capability_report.json ──► plan + 场景
 ```python
 ledger = compare(sim, real, reference="base")
 # [B2 orientation] the x axis is mirrored between the runs
-ledger.to_description_error()   # {'axis_x_inverted': 1.0}
+ledger.to_description_error()  # {'axis_x_inverted': 1.0}
 ```
 
 三类已知故障的实际判读：
@@ -154,15 +154,17 @@ ledger.to_description_error()   # {'axis_x_inverted': 1.0}
 
 ## 6. 今天的边界
 
-诚实地列出还没做到的：
+不写"已做完"，写下每条边界现在停在哪个具体位置：
 
-| 环节 | 现状 |
+| 环节 | 现在 |
 |---|---|
-| probe | 框架与字段齐备，**逐字段的测量程序仍要人写** |
+| 左环 probe | **已实现**四个探针（reach / look_offset / gripper / visibility），可对场景运行 |
+| 右环 台账 | **已实现** B1–B4 分类与写回；注入故障验证过，也用 DOFBOT 的真实记录跑过 |
+| 外部视角 | 外参取自 dofbot-grasp 的布放记录，**已用真机照片验证**（世界点投影像素落在夹持物体上） |
+| 真机 probe | 接口与闸门已就绪，**故意未执行**——手臂连着，reach probe 会把它推到极限 |
 | 场景生成 | 可行域已能算，**从可行域自动生成场景序列**未实现 |
-| 台账 | 分类已定义，**自动差分**未实现（本次是人工比对） |
-| 真机后端 | 协议与串口后端齐备，**端到端跑通一次抓取**，成功率未测 |
-| 仿真保真 | 三个场景都能跑阶段，**其中两个的抓取未闭环**——这本身是台账里该有的一条 B3 |
+| 成功率 | 真机端到端抓通一次，**成功率未测** |
+| 仿真保真 | 四个场景可跑阶段，**其中 G1 的抓取未闭环**——这本身是台账里该有的一条 B3 |
 
 最后一条尤其重要：**仿真的抓取没成功，不是这个项目的失败，而是它的论点。** 仿真里缺的正是真机上让抓取成立的东西——平行连杆的伸缩与橡胶垫的顺应。差异被记录下来，而不是被忽略，这就是两个环的意义。
 
