@@ -17,6 +17,13 @@ derived from. Every number traces to a measurement on that arm.
 | `sensors.fingertip_height` | observable, insufficient | reported success while the cube stayed on the table | height being evidence of a grasp |
 | `sensors.jaw_travel` | sufficient | free close 139.66°, blocked 137.13° | position feedback being absent |
 
+<p align="center">
+  <img src="../../docs/img/grasp_boundary.gif" alt="this body's capability boundary" width="460">
+</p>
+
+<p align="center"><em>This body's boundary: the window band, the reach at the grasp height, and —
+dashed — the reach at the approach height, which is the one that fails first.</em></p>
+
 ## What this profile makes the planner do
 
 ```

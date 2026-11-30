@@ -266,7 +266,7 @@ def render_stages(body_path: Path, out: Path) -> Path:
 
     fig, axes = plt.subplots(2, 2, figsize=(9.2, 4.6), dpi=120)
     _style()
-    for ax, (name, detail, ok, note) in zip(axes.ravel(), checks):
+    for ax, (name, detail, ok, note) in zip(axes.ravel(), checks, strict=False):
         ax.set_xticks([])
         ax.set_yticks([])
         ax.set_facecolor("#141a20")
