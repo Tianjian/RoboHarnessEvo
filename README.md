@@ -1,0 +1,147 @@
+# RoboHarnessEvo — capability contracts for robots that do not fully meet the task
+
+**The harness this grew out of judges a change: it compares a run against a blessed baseline and
+asks whether anything got worse. That question presumes the robot already satisfies the task.
+Most cheap robots do not.**
+
+For them the first question is different, and until it has an answer every green gate is
+decoration:
+
+```
+can this body do this task at all -- and with which parameters?
+```
+
+RoboHarnessEvo answers that before anything is executed, and refuses to score a claim the body's
+sensors cannot support.
+
+```
+body probe     →  body_profile.json       what the body actually is, measured
+capability     →  feasible / infeasible    can it see it, reach it, grip it
+claims         →  selected signal          what could testify to the result
+rate           →  verdict with interval    did it work, over how many trials
+```
+
+## Why this exists
+
+A real session with a 5-DOF hobby arm produced **29 defects, and not one of them was caught by a
+unit test.** Every one came from looking at an image, measuring a number on the body, or a
+parameter check that refused a value instead of clamping it. Meanwhile the existing gate reported
+**4 of 4 passing while the gripper never opened** — a fraction was passed where degrees were
+expected, `20.0` was silently clipped to `1.0`, and "open" closed the jaws.
+
+Three things that session proved, and that this package encodes:
+
+1. **"Cannot do it" is a first-class result.** Not a failure, not an error: a finding, with a
+   reason and a region. It exits `2`, distinctly from `1` (failed) and `3` (could not assess).
+2. **A threshold that does not come from the body is a coin flip with a comment.** On a robot
+   with 15 mm repeatability and a ±10 mm mechanical tolerance, `<= 10.0` decides nothing. Here a
+   threshold records its source, and a rate carries a confidence interval.
+3. **A claim with no signal behind it is not a claim.** A fingertip that rose 98 mm reported
+   success while the cube sat on the table. Jaw travel — free close 139.66°, blocked 137.13° —
+   was the only signal that could testify.
+
+## Quick start
+
+```bash
+pip install -e .
+python -m roboharness_evo.cli capability \
+    --body examples/dofbot_se/body_profile.json --target-x 0 --target-y 0.141
+```
+
+```
+FEASIBLE: grasp on dofbot-se -- feasible
+  see window 70 mm at (0, 166) mm; target radius 141 mm; reach 175 mm at grasp, 150 mm at approach
+  grasp_height_bias_m = 0.02
+  repeatability_mm = 15
+  note: parallel linkage: the descent starts 20 mm above the modelled height
+  note: repeatability 15 mm sets the tolerance floor; a tighter assertion than that is noise
+```
+
+Move the target to 165 mm and it refuses, with the reason the hardware actually produced:
+
+```
+INFEASIBLE: grasp on dofbot-se -- approach point at height 65 mm is outside reach (150 mm)
+although the grasp below it is inside -- a vertical approach is not available here
+$ echo $?
+2
+```
+
+That inversion — *the grasp is reachable, the pre-grasp above it is not* — is the kind of fact a
+kinematic solver never reports and a capability check must.
+
+## The four pieces
+
+### `body/profile.py` — what the body is
+
+`BodyProfile` is measured data, including the two fields the original harness had no place for:
+
+* **`description_error`** — how far the real hardware is from its model. Fingers 45 mm short, a
+  palm the fingers passed through, a mount rotated 180°, a j2 that sits 1.4° low. A plan that is
+  right in the model and wrong on the body fails *here*, visibly, instead of at run time.
+* **`sensors`** — not "is there a camera" but "can this signal support this claim", each with a
+  reason. `jaw_travel`: sufficient. `grasp_vision`: not observable at the grasp height.
+  `fingertip_height`: observable and insufficient — it was a false positive.
+
+### `body/capability.py` — can it do the task
+
+Computes the region a target may occupy: the observation window (a 26.6° lens 149 mm up sees
+**70 mm**), the reach at the grasp height and — separately — at the approach height, and the
+target's place among them. Infeasible reports come with numbers, not adjectives.
+
+### `body/observability.py` — what may be claimed
+
+```python
+claim = resolve_claim(
+    "the cube is held",
+    [
+        SignalSpec("grasp_vision", observable=False, why="the cube fills or leaves the field here"),
+        SignalSpec("fingertip_height", observable=True, sufficient=False, why="false positive"),
+        SignalSpec("jaw_travel", observable=True, sufficient=True, why="blocked 2.5 deg short"),
+    ],
+)
+```
+
+No usable signal raises `UnassessableClaim`. The verdict is `UNASSESSABLE`, not `PASS` — the
+distinction the old harness could not make.
+
+### `eval/` — verdicts, thresholds, rates
+
+`Verdict` gains `INFEASIBLE` and `UNASSESSABLE`, each with its own exit code.
+`Threshold` is `Fixed`, `Derived` (from the profile, carrying its source) or `Rate`.
+`DistributionVerdict` reports a rate with a Wilson interval, because ten trials at 15 mm
+repeatability cannot support a point estimate.
+
+## Backends
+
+`backends/device.py` is the interface **a real arm can actually implement** —
+`connect / read_state / command / capture / reset`. The simulator-only operations
+(`step`, `save_state`, `restore_state`) live in a separate `SimulatorExtras` protocol, because the
+old single protocol was simulator-shaped and made "run this on hardware" inexpressible rather than
+merely unimplemented.
+
+`backends/serial_bus.py` carries the three timing rules the hardware demanded: never read inside
+the write guard (it cancels the move), never sleep-then-read (the arm is still moving), and
+discard the first reply after idle. `SettleGuard` watches every degree of freedom including the
+jaw, so a lift cannot begin while the fingers are still closing.
+
+## What is deliberately not here
+
+* **No general robot abstraction.** Half of those 29 defects *were* the differences. The
+  abstraction belongs in a profile, not in a common denominator.
+* **No simulator.** Fidelity is another project's problem; this one is about the contract around
+  the body.
+* **No claim of a grasp rate.** The reference body proved one verified grasp; a rate needs trials
+  this package does not run.
+
+## Status
+
+v0.1: the capability, observability, threshold, verdict and rate layers, a device protocol a real
+arm can implement, a guarded serial backend, and one measured body profile that reproduces two
+findings from the hardware session. 35 tests.
+
+Background and rationale: [`docs/why-capability-contracts.md`](docs/why-capability-contracts.md),
+[`docs/hardware-assumption-audit.md`](docs/hardware-assumption-audit.md).
+
+## License
+
+MIT.

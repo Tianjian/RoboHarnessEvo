@@ -1,0 +1,77 @@
+{
+  "id": "dofbot-se",
+  "dof": 5,
+  "description_source": "mixed",
+  "description_error": {
+    "finger_length_mm": -45.0,
+    "finger_mounted_backwards": 1.0,
+    "finger_palm_overlap_mm": 40.0,
+    "finger_shortens_when_open_mm": 20.0,
+    "camera_roll_deg": 180.0,
+    "joint2_static_error_deg": 1.4
+  },
+  "repeatability_mm": 15.0,
+  "static_error_deg": {"j1": 1.0, "j2": 1.4, "j3": 1.2, "j4": 1.0},
+  "settle_s": 1.8,
+  "actuators": {
+    "gripper": {
+      "unit": "servo_deg",
+      "open_value": 20.0,
+      "closed_value": 140.0,
+      "travel_m": 0.0113,
+      "linkage": "parallel",
+      "finger_shortens_when_open_m": 0.020
+    }
+  },
+  "sensors": {
+    "jaw_travel": {
+      "observable": true,
+      "sufficient": true,
+      "why": "free close 139.66 deg, blocked on a cube 137.13 deg"
+    },
+    "grasp_vision": {
+      "observable": false,
+      "sufficient": false,
+      "why": "at the grasp height the cube fills the 26.6 deg field or falls outside it"
+    },
+    "fingertip_height": {
+      "observable": true,
+      "sufficient": false,
+      "why": "reported success while the cube stayed on the table"
+    }
+  },
+  "reach_samples": [
+    {"height_m": 0.000, "max_radius_m": 0.239, "tool_orientation": "vertical"},
+    {"height_m": 0.010, "max_radius_m": 0.175, "tool_orientation": "vertical"},
+    {"height_m": 0.065, "max_radius_m": 0.150, "tool_orientation": "vertical"},
+    {"height_m": 0.140, "max_radius_m": 0.173, "tool_orientation": "vertical"}
+  ],
+  "cameras": [
+    {
+      "name": "wrist",
+      "fx": 1009.2,
+      "fy": 1017.0,
+      "cx": 269.8,
+      "cy": 232.2,
+      "fov_deg": 26.6,
+      "image_size": [640, 480],
+      "look_offset_xy_m": [0.0, 0.062],
+      "mount_offset_m": [-0.0007, -0.0566, -0.0154],
+      "roll_deg": 180.0,
+      "extrinsics_measured": false
+    },
+    {
+      "name": "observer",
+      "fx": 639.9,
+      "fy": 640.2,
+      "cx": 281.9,
+      "cy": 290.4,
+      "fov_deg": 41.1,
+      "image_size": [640, 480],
+      "look_offset_xy_m": [0.0, 0.0],
+      "mount_offset_m": [0.0, 0.0, 0.0],
+      "roll_deg": 0.0,
+      "extrinsics_measured": false
+    }
+  ]
+}
