@@ -145,6 +145,14 @@ capability layer before it moves.
 | `dofbot_se` (5 DOF) | `examples/mujoco_dofbot` | OBSERVE → APPROACH → DESCEND → CLOSE | simulated to its measured profile; lift does not hold yet |
 | `unitree-g1` (23 DOF) | `examples/mujoco_g1` | STAND → REACH → DESCEND → CLOSE | datasheet body: it produces plans, not evidence |
 
+<p align="center">
+  <img src="docs/img/mujoco_dofbot.gif" alt="the DOFBOT simulated to its measured profile" width="640">
+</p>
+
+<p align="center"><em>The DOFBOT simulated to its own measured profile: observe 62 mm off the cube,
+approach, descend, close. The lift slips — this scene models rigid fingers, while the real gripper
+is a linkage that lengthens as it closes. That mismatch is the point of the ledger.</em></p>
+
 ## The plan, executed
 
 The capability layer says what a body can do. `examples/mujoco_grasp/` runs the plan it approves on
