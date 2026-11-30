@@ -1,7 +1,10 @@
 # roboharness 升级计划：从「变更契约」到「能力契约 + 变更契约」
 
-**依据**：[`analysis/hardware-assumption-audit.md`](analysis/hardware-assumption-audit.md)（八条硬件假设的代码级核对）
-**理由与分层讨论**：[`UPGRADE-PLAN-sim2real.md`](UPGRADE-PLAN-sim2real.md)（29 项缺陷分类与五层能力）
+> **来源**：这份计划写在 roboharness 的评估阶段，随后被实现为 `roboharness_evo` 的第一个版本。
+> 保留下来的原因是它记录了**为什么这样分层**——哪些假设被击穿、每一层替代什么。
+> 代码里已经落地的部分见项目根目录的 `README.md`；没落地的（如 `body/probe.py`）在那里也标了。
+
+**依据**：[`hardware-assumption-audit.md`](hardware-assumption-audit.md)（八条硬件假设的代码级核对）
 **参考本体**：`dofbot_grasp`（已在本体上完成辨识→调优→验证闭环，真机抓取成功）
 
 ---

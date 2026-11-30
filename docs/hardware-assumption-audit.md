@@ -190,11 +190,12 @@ H1 是根问题。只要协议里没有真实后端，sim2real **在架构上就
 `+20 mm` 偏置、4 mm 逐级下探、夹爪行程判定，最终真机抓取成功、保持 60 s。
 这些参数**每一个都是从本体测量推出的**，而不是人调出来的。这正是缺失的那一层该自动化的东西。
 
-配套的分层升级方案见 [`../UPGRADE-PLAN-sim2real.md`](../UPGRADE-PLAN-sim2real.md)。
+配套的分层升级方案见 [`upgrade-plan.md`](upgrade-plan.md)，已在本仓库里实现的部分见根目录
+`README.md` 的 Status 表。
 
 ---
 
 ## 相关文档
 
-- 理由与分层：[`../UPGRADE-PLAN-sim2real.md`](../UPGRADE-PLAN-sim2real.md)
-- 工程计划（数据模型 / 类型改动 / 模块布局 / 分期验收）：[`../UPGRADE-PLAN.md`](../UPGRADE-PLAN.md)
+- 工程计划（数据模型 / 类型改动 / 模块布局 / 分期验收）：[`upgrade-plan.md`](upgrade-plan.md)
+- 已实现的部分：根目录 `README.md` 的 Status 表，以及 [`why-capability-contracts.md`](why-capability-contracts.md)
