@@ -15,11 +15,15 @@ RoboHarnessEvo answers that before anything is executed, and refuses to score a 
 sensors cannot support.
 
 ```
-body probe     →  body_profile.json       what the body actually is, measured
-capability     →  feasible / infeasible    can it see it, reach it, grip it
-claims         →  selected signal          what could testify to the result
-rate           →  verdict with interval    did it work, over how many trials
+evo capability  →  pass | infeasible | unassessable   can it see it, reach it, grip it
+evo claims      →  selected signal                    what could testify to the result
+evo rate        →  verdict with interval              did it work, over how many trials
+evo traverse    →  the same, for a walking body       can it walk it, and can it see enough
 ```
+
+Every one of those exits with a distinct code — `0` pass, `1` fail, `2` infeasible, `3` could not
+be assessed — so a pipeline can tell "the body cannot do this" from "it tried and failed" from
+"nobody measured it".
 
 <p align="center">
   <img src="docs/img/grasp_boundary.gif" alt="the target sweeping outward until the approach is out of reach" width="460">
@@ -290,9 +294,19 @@ jaw, so a lift cannot begin while the fingers are still closing.
 
 ## Status
 
-v0.1: the capability, observability, threshold, verdict and rate layers, a device protocol a real
-arm can implement, a guarded serial backend, and one measured body profile that reproduces two
-findings from the hardware session. 54 tests. The MuJoCo demo is an example, not a dependency: the package itself needs only NumPy.
+v0.1 ships the decision layers, not the measurement ones:
+
+| layer | state |
+|---|---|
+| `body/profile.py` | done — the body as data, including `description_error` and `sensors` |
+| `body/capability.py` | done — grasp and traverse feasibility, with the regions that decided it |
+| `body/observability.py` | done — refuses claims no signal can support |
+| `eval/` | done — `INFEASIBLE`/`UNASSESSABLE` verdicts, derived thresholds, rates with intervals |
+| `backends/` | done — a device protocol an arm can implement, and a guarded serial backend |
+| **`body/probe.py`** | **not written.** The profiles in `examples/` were made by hand, from measurements a person took. Automating that measurement is the named next step, and the README does not pretend otherwise. |
+| sim2real ledger | classification defined (B1–B4), no automatic differ |
+
+54 tests. The MuJoCo examples are examples, not dependencies: the package itself needs only NumPy.
 
 Background and rationale: [`docs/why-capability-contracts.md`](docs/why-capability-contracts.md),
 [`docs/hardware-assumption-audit.md`](docs/hardware-assumption-audit.md).
