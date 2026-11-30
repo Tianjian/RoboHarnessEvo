@@ -104,8 +104,8 @@ def main() -> int:
             "-i",
             args.out,
             "-vf",
-            "fps=8,scale=520:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=48[p];"
-            "[b][p]paletteuse",
+            "fps=5,scale=460:-1:flags=lanczos,split[a][b];"
+            "[a]palettegen=max_colors=32:stats_mode=diff[p];[b][p]paletteuse=dither=none",
             "-loop",
             "0",
             args.gif,
