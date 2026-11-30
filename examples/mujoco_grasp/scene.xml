@@ -1,0 +1,85 @@
+<mujoco model="capability_demo">
+  <!-- A cylindrical arm: yaw, a radial slide, and a vertical slide carrying a parallel jaw. The
+       tool is vertical by construction, which is the geometry the capability layer assumes, and
+       every parameter it reasons about -- reach radius, approach height, a camera 57 mm off the
+       tool axis -- has a direct meaning here. -->
+  <option timestep="0.002" gravity="0 0 -9.81"/>
+
+  <visual>
+    <headlight ambient="0.28 0.28 0.28" diffuse="0.45 0.45 0.45" specular="0.2 0.2 0.2"/>
+  </visual>
+
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" rgb1="0.88 0.90 0.92" rgb2="0.74 0.77 0.80"
+             width="256" height="256"/>
+    <material name="grid" texture="grid" texrepeat="6 6" reflectance="0.05"/>
+    <material name="link" rgba="0.86 0.88 0.90 1"/>
+    <material name="dark" rgba="0.20 0.22 0.26 1"/>
+    <material name="cube" rgba="0.90 0.65 0.18 1"/>
+  </asset>
+
+  <worldbody>
+    <geom name="floor" type="plane" size="1 1 0.01" material="grid"/>
+    <light pos="0.5 0.3 1.2" dir="-0.3 -0.2 -1" diffuse="0.7 0.7 0.7"/>
+    <camera name="observer" pos="0.62 -0.42 0.42"
+            xyaxes="0.6426 0.7662 0 -0.2818 0.2363 0.9299" fovy="41"/>
+
+    <body name="column" pos="0 0 0.30">
+      <geom type="cylinder" size="0.030 0.30" pos="0 0 -0.30" material="dark"/>
+      <body name="yaw" pos="0 0 0.02">
+        <joint name="j1" type="hinge" axis="0 0 1" range="-180 180" damping="3"/>
+        <geom type="cylinder" size="0.030 0.020" material="link"/>
+        <!-- radial slide: the reach -->
+        <body name="radial" pos="0.03 0 0">
+          <joint name="j2" type="slide" axis="1 0 0" range="0 0.16" damping="8"/>
+          <geom type="box" size="0.055 0.018 0.015" pos="0.055 0 0" material="link"/>
+          <!-- vertical slide: the approach and the lift -->
+          <body name="vertical" pos="0.06 0 0">
+            <joint name="j3" type="slide" axis="0 0 -1" range="0 0.16" damping="8"/>
+            <geom type="box" size="0.018 0.018 0.045" pos="0 0 -0.045" material="link"/>
+            <body name="gripper" pos="0 0 -0.090">
+              <geom name="palm" type="box" size="0.020 0.026 0.020" material="dark"/>
+              <!-- the wrist camera, 57 mm off the tool axis, looking down it -->
+              <camera name="wrist" pos="0.0 -0.057 0.030" quat="1 0 0 0"
+                      fovy="26.6"/>
+              <!-- The real gripper is a parallel linkage: its fingers are short while open and
+                   lengthen as they close. Modelled here as a carrier that slides down with the
+                   jaw, so the descent can start high and the fingers arrive as they close --
+                   which is the behaviour the grasp-height bias exists for. -->
+              <body name="jaw_carrier" pos="0 0 0">
+                <inertial pos="0 0 -0.052" mass="0.02" diaginertia="1e-5 1e-5 1e-5"/>
+                <joint name="jaw_drop" type="slide" axis="0 0 -1" range="0 0.020" damping="2"/>
+                <body name="finger_left" pos="0 -0.028 -0.052">
+                  <joint name="jaw_left" type="slide" axis="0 1 0" range="0 0.0115"/>
+                  <geom name="finger_left" type="box" size="0.004 0.003 0.020"
+                        material="dark" friction="1.6 0.02 0.002"/>
+                </body>
+                <body name="finger_right" pos="0 0.028 -0.052">
+                  <joint name="jaw_right" type="slide" axis="0 -1 0" range="0 0.0115"/>
+                  <geom name="finger_right" type="box" size="0.004 0.003 0.020"
+                        material="dark" friction="1.6 0.02 0.002"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+
+    <body name="cube" pos="0 0.140 0.015">
+      <joint name="cube_free" type="free"/>
+      <geom type="box" size="0.015 0.015 0.015" material="cube" mass="0.02"
+            friction="1.6 0.05 0.002" condim="4"/>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="a1" joint="j1" kp="200" forcerange="-40 40" ctrlrange="-3.15 3.15"/>
+    <position name="a2" joint="j2" kp="400" forcerange="-60 60" ctrlrange="0 0.16"/>
+    <position name="a3" joint="j3" kp="400" forcerange="-60 60" ctrlrange="0 0.16"/>
+    <position name="a_drop" joint="jaw_drop" kp="300" forcerange="-40 40" ctrlrange="0 0.020"/>
+    <position name="a_jaw_l" joint="jaw_left" kp="250" forcerange="-30 30" ctrlrange="0 0.0115"/>
+    <position name="a_jaw_r" joint="jaw_right" kp="250" forcerange="-30 30"
+              ctrlrange="0 0.0115"/>
+  </actuator>
+</mujoco>

@@ -39,3 +39,6 @@ files = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.ruff.lint.per-file-ignores]
+"examples/mujoco_grasp/run.py" = ["E402"]

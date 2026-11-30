@@ -106,6 +106,24 @@ evo capability --body examples/g1_humanoid/body_profile.json --camera overhead \
 #   FEASIBLE (unverified) ... exit 3
 ```
 
+## The plan, executed
+
+The capability layer says what a body can do. `examples/mujoco_grasp/` runs the plan it approves on
+a simulated body built to the same geometry — vertical tool axis, 26.6° camera 57 mm off that axis,
+fingers that lengthen as the jaw closes:
+
+<p align="center">
+  <img src="docs/img/mujoco_grasp.gif" alt="the plan executed in MuJoCo, stage by stage" width="720">
+</p>
+
+<p align="center"><em>PARK → OBSERVE → APPROACH → DESCEND (+20 mm linkage bias) → CLOSE → LIFT →
+VERIFY. The cube rises 94 mm. The wrist view goes blank once the jaws are around it, which is why
+the grasp is verified from the jaws.</em></p>
+
+The numbers in that run are the profile's: the 20 mm bias is
+`gripper.finger_shortens_when_open_m`, the 57 mm parking offset is solved from the scene, and the
+verification is the jaw travel. Nothing is tuned for the demo.
+
 ## Walking, through the same contract
 
 The G1 also carries locomotion numbers, because the original project drove it walking (GR00T and
@@ -206,7 +224,7 @@ jaw, so a lift cannot begin while the fingers are still closing.
 
 v0.1: the capability, observability, threshold, verdict and rate layers, a device protocol a real
 arm can implement, a guarded serial backend, and one measured body profile that reproduces two
-findings from the hardware session. 54 tests.
+findings from the hardware session. 54 tests. The MuJoCo demo is an example, not a dependency: the package itself needs only NumPy.
 
 Background and rationale: [`docs/why-capability-contracts.md`](docs/why-capability-contracts.md),
 [`docs/hardware-assumption-audit.md`](docs/hardware-assumption-audit.md).
