@@ -39,6 +39,8 @@
             <geom type="box" size="0.018 0.018 0.045" pos="0 0 -0.045" material="link"/>
             <body name="gripper" pos="0 0 -0.090">
               <geom name="palm" type="box" size="0.020 0.026 0.020" material="dark"/>
+              <!-- tool centre point: 72 mm below the wrist block, at the finger tips -->
+              <site name="tcp" pos="0 0 -0.072" size="0.004" rgba="0 0 0 0"/>
               <!-- the wrist camera, 57 mm off the tool axis, looking down it -->
               <camera name="wrist" pos="0.0 -0.057 0.030" quat="1 0 0 0"
                       fovy="26.6"/>

@@ -125,6 +125,35 @@ first and refuses to move if it says no.
   </tr>
 </table>
 
+## Identification
+
+Measuring the body is probes, not a person with a rig. Each field is a small program with a
+declared input and an evidence trail:
+
+```
+$ python tools/probe_scene.py --scene examples/mujoco_grasp/scene.xml
+  reach_samples: [... 0.030 m -> 0.250 m, 0.065 m -> 0.250 m ...]
+    - at 30 mm the tool arrived from 90 to 250 mm
+  cameras[].look_offset_xy_m: (0.057, -0.001)
+    - the axis lands 57 mm from the tool
+  sensors.grasp_vision: observable=False
+    - wrist: does not see the object
+    - observer: sees the object
+    - an external view does see it -- so the relation exists, and the body simply cannot observe
+      it from where it must stand
+```
+
+That last note is the design constraint, argued in [`docs/identification.md`](docs/identification.md):
+**a body cannot identify itself from its own sensors.** Measuring a camera's mount offset needs a
+frame containing the lens and the tool; measuring whether the jaws hold the cube needs a frame
+containing the jaws and the cube. The `ProbeContext` protocol therefore requires the object's
+position in the same frame as the tool's — a context that can only describe the body cannot satisfy
+it.
+
+The judgement half — "does this frame show the cube", "are the jaws holding it" — is an agent's,
+not a threshold's. `VisionAgent` is that boundary, and the report records which agent answered and
+what it said.
+
 ## Install
 
 ```bash
@@ -147,7 +176,8 @@ v0.1 ships the decision layers, not the measurement ones:
 | `body/observability.py` | done — refuses claims no signal can support |
 | `eval/` | done — `INFEASIBLE`/`UNASSESSABLE` verdicts, derived thresholds, rates with intervals |
 | `backends/` | done — a device protocol an arm can implement, a guarded serial backend |
-| **`body/probe.py`** | **not written.** The profiles here were made by hand, from measurements a person took. Automating that is the named next step, and this README does not pretend otherwise |
+| `body/probe.py` | **written** — `reach`, `look_offset`, `gripper`, `visibility` as executable measurements, with an evidence trail per probe |
+| the looking half | `VisionAgent` is the interface; a VLM agent implements it. `PixelAgent` is a labelled fallback, `RecordingAgent` writes frames for review. See [`docs/identification.md`](docs/identification.md) |
 | sim2real ledger | classification defined (B1–B4), no automatic differ |
 
 54 tests. `ruff`, `mypy` clean.

@@ -12,6 +12,14 @@ whose claims the body's sensors cannot support.
 
 from .body.capability import Obstacle, TaskSpec, TraverseTask, assess, assess_traverse
 from .body.observability import Claim, SignalSpec, resolve_claim
+from .body.probe import (
+    GripperProbe,
+    LookOffsetProbe,
+    ProbeReport,
+    ReachProbe,
+    VisibilityProbe,
+    run_probes,
+)
 from .body.profile import (
     ActuatorSpec,
     BodyProfile,
@@ -35,9 +43,13 @@ __all__ = [
     "Derived",
     "DistributionVerdict",
     "Fixed",
+    "GripperProbe",
     "LocomotionSpec",
+    "LookOffsetProbe",
     "Obstacle",
+    "ProbeReport",
     "Rate",
+    "ReachProbe",
     "ReachSample",
     "SensorSpec",
     "SignalSpec",
@@ -45,12 +57,14 @@ __all__ = [
     "Threshold",
     "TraverseTask",
     "Verdict",
+    "VisibilityProbe",
     "assess",
     "assess_traverse",
     "combine",
     "load",
     "rate_verdict",
     "resolve_claim",
+    "run_probes",
     "save",
     "wilson_interval",
 ]
