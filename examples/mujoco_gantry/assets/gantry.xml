@@ -1,0 +1,61 @@
+<mujoco model="simple_grasp">
+  <option gravity="0 0 -9.81" timestep="0.002"/>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.6 0.8 1.0" rgb2="0.2 0.3 0.5"
+             width="256" height="256"/>
+    <texture name="grid" type="2d" builtin="checker" rgb1="0.9 0.9 0.9" rgb2="0.7 0.7 0.7"
+             width="256" height="256"/>
+    <material name="grid_mat" texture="grid" texrepeat="4 4" reflectance="0.1"/>
+    <material name="table_mat" rgba="0.6 0.4 0.2 1"/>
+    <material name="cube_mat" rgba="0.9 0.2 0.2 1"/>
+    <material name="gripper_mat" rgba="0.3 0.3 0.7 1"/>
+  </asset>
+
+  <worldbody>
+    <geom type="plane" size="1 1 0.01" material="grid_mat"/>
+    <light pos="0 0 2" dir="0 0 -1" diffuse="0.8 0.8 0.8"/>
+    <light pos="0.5 0.5 1.5" dir="-0.3 -0.3 -1" diffuse="0.4 0.4 0.4"/>
+
+    <camera name="front" pos="0.75 0 0.55" xyaxes="0 1 0 -0.4 0 0.75"/>
+    <camera name="side" pos="0 0.75 0.55" xyaxes="-1 0 0 0 -0.4 0.75"/>
+    <camera name="top" pos="0 0 1.2" xyaxes="1 0 0 0 1 0"/>
+
+    <body name="table" pos="0 0 0.2">
+      <geom type="box" size="0.3 0.3 0.02" material="table_mat"/>
+      <geom type="cylinder" size="0.015 0.1" pos=" 0.25  0.25 -0.12"/>
+      <geom type="cylinder" size="0.015 0.1" pos="-0.25  0.25 -0.12"/>
+      <geom type="cylinder" size="0.015 0.1" pos=" 0.25 -0.25 -0.12"/>
+      <geom type="cylinder" size="0.015 0.1" pos="-0.25 -0.25 -0.12"/>
+    </body>
+
+    <body name="cube" pos="0 0 0.25">
+      <joint type="free"/>
+      <geom type="box" size="0.025 0.025 0.025" mass="0.02" material="cube_mat"
+            friction="2.0 0.1 0.001" condim="4" solref="0.01 1" solimp="0.95 0.99 0.001"/>
+    </body>
+
+    <body name="gripper_base" pos="0 0 0.55">
+      <joint name="gripper_z" type="slide" axis="0 0 1" range="-0.35 0.1" damping="50"/>
+      <geom type="cylinder" size="0.02 0.03" material="gripper_mat"/>
+
+      <body name="finger_left" pos="0 0.04 -0.06">
+        <joint name="finger_left" type="slide" axis="0 1 0" range="-0.02 0.015" damping="0.5"/>
+        <geom type="box" size="0.012 0.012 0.04" material="gripper_mat"
+              friction="2.0 0.1 0.001" condim="4"/>
+      </body>
+
+      <body name="finger_right" pos="0 -0.04 -0.06">
+        <joint name="finger_right" type="slide" axis="0 1 0" range="-0.015 0.02" damping="0.5"/>
+        <geom type="box" size="0.012 0.012 0.04" material="gripper_mat"
+              friction="2.0 0.1 0.001" condim="4"/>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="gripper_z_ctrl" joint="gripper_z" kp="200" ctrlrange="-0.35 0.1"/>
+    <position name="finger_left_ctrl" joint="finger_left" kp="100" ctrlrange="-0.02 0.015"/>
+    <position name="finger_right_ctrl" joint="finger_right" kp="100" ctrlrange="-0.015 0.02"/>
+  </actuator>
+</mujoco>
