@@ -10,8 +10,10 @@ MUJOCO_GL=egl python examples/mujoco_g1/run.py
 ```
 FEASIBLE (unverified): grasp on unitree-g1 -- feasible
 UNVERIFIED  datasheet body: this is a plan, not evidence
-hand closed; fingertips near z=0.746
-cube rose 2.7 mm
+  flexion 0.25: 0 hand-cube contacts
+  flexion 0.35: 2 hand-cube contacts
+stopped at flexion 0.35 with 2 contacts
+cube rose 1.9 mm
 ```
 
 ![the G1 reaching, closing and lifting](https://github.com/Tianjian/RoboHarnessEvo/raw/main/docs/img/mujoco_g1.gif)
@@ -24,9 +26,29 @@ cube rose 2.7 mm
    `assess()` returns `UNASSESSABLE`, and the run burns that into the frame rather than quietly
    printing a green line. A simulation may be run for a datasheet body; it produces a plan, not
    evidence.
-3. **The grasp does not hold.** The arm reaches the cube, the fingers close on it, and the lift
-   comes up with 2.7 mm of rise — nothing. The three-finger hand's flexion angles are a guess, not
-   a calibrated grip, and there is no force control behind them. This is recorded, not hidden.
+3. **The grasp does not hold.** The fingers find the cube at flexion 0.35 with two contacts, the
+   close stops there, and the lift comes up with 1.9 mm of rise — nothing. Two contacts on a 30 mm
+   cube from a three-finger hand is a pinch, not a grip, and there is no force control behind the
+   position actuators to turn it into one. Recorded, not hidden.
+
+## Bringing the close to contact, and where it stops
+
+The first version guessed a set of flexion angles and closed to them. Two improvements came out of
+trying to do better, and both are in the code:
+
+* **The hand is centred, not the wrist.** The wrist sits 2–3 cm behind the palm and the fingers
+  spread either side of it, so aiming the wrist at the cube landed the hand beside it. The run now
+  measures the hand centre from the model, offsets the target by it, and iterates — so the pads
+  straddle the cube.
+* **The close stops at the first contact.** Closing to a fixed flexion drove the
+  position-controlled fingers *through* the cube and pushed it out of the hand; the contacts
+  appeared at 0.45 and were gone by 0.60. Stopping on contact is the three-finger version of
+  reading jaw travel, and it is what makes the reported numbers mean something.
+
+What that leaves is honest and unfinished: contact is found at 0.35 with two fingers, and the lift
+still slips. A real three-finger grasp of a 30 mm cube needs the thumb to oppose the other two
+across opposite faces, which is a grasp-planning problem — not another parameter. Naming it is
+better than tuning until a number looks right.
 
 ## What was actually wrong before
 

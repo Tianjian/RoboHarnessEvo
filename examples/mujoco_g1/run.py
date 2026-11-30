@@ -37,15 +37,25 @@ ARM = [
     "right_wrist_pitch_joint",
     "right_wrist_yaw_joint",
 ]
+#: Full-flexion pose per finger joint, in degrees. These are the *limits* of the close, not a grip:
+#: the close ramps towards them and stops at the flexion that makes the most contacts, because
+#: without force control the only honest statement is "the fingers touched it here".
 FINGERS = {
-    "right_hand_thumb_0_joint": -40.0,
-    "right_hand_thumb_1_joint": -35.0,
-    "right_hand_thumb_2_joint": -70.0,
-    "right_hand_index_0_joint": 70.0,
-    "right_hand_index_1_joint": 80.0,
-    "right_hand_middle_0_joint": 70.0,
-    "right_hand_middle_1_joint": 80.0,
+    "right_hand_thumb_0_joint": -45.0,
+    "right_hand_thumb_1_joint": -40.0,
+    "right_hand_thumb_2_joint": -80.0,
+    "right_hand_index_0_joint": 85.0,
+    "right_hand_index_1_joint": 95.0,
+    "right_hand_middle_0_joint": 85.0,
+    "right_hand_middle_1_joint": 95.0,
 }
+#: Where the palm goes, so the finger pads straddle the cube instead of closing above it.
+DESCEND_Z = 0.905
+HAND_CENTRE_BODIES = (
+    "right_hand_index_0_link",
+    "right_hand_middle_0_link",
+    "right_hand_thumb_0_link",
+)
 CUBE_XY = (0.10, -0.46)
 FPS = 24
 #: One rendered frame per N simulation steps, so the clip plays at real speed. At 2 ms a step,
@@ -82,15 +92,49 @@ class G1:
             self.model, self.data, "right_hand_thumb_0_link", np.asarray(target, float), ARM
         )
 
-    def set_ctrl(self) -> None:
+    def set_ctrl(self, flexion: float = 0.0) -> None:
         for name, act in self.arm_act.items():
             self.data.ctrl[act] = float(self.data.qpos[self.arm_adr[name]])
         for name, act in self.finger_act.items():
-            self.data.ctrl[act] = self.data.qpos[self.finger_adr[name]]
+            self.data.ctrl[act] = np.radians(FINGERS[name]) * flexion
 
-    def close_hand(self, fraction: float) -> None:
-        for name, act in self.finger_act.items():
-            self.data.ctrl[act] = np.radians(FINGERS[name]) * fraction
+    def contacts(self) -> int:
+        """Contacts between the cube and any hand body -- the only grasp signal this model has."""
+        cube = self.cube
+        count = 0
+        for i in range(self.data.ncon):
+            contact = self.data.contact[i]
+            bodies = (self.model.geom_bodyid[contact.geom1], self.model.geom_bodyid[contact.geom2])
+            if (bodies[0] == cube) != (bodies[1] == cube):
+                other = bodies[1] if bodies[0] == cube else bodies[0]
+                name = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_BODY, other) or ""
+                if "hand" in name:
+                    count += 1
+        return count
+
+    def hand_centre(self) -> np.ndarray:
+        return np.mean(
+            [
+                self.data.xpos[mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, name)]
+                for name in HAND_CENTRE_BODIES
+            ],
+            axis=0,
+        )
+
+    def centre_on(self, target_xy, z: float, *, iters: int = 3) -> None:
+        """Put the *hand* over the target, not the wrist.
+
+        The wrist is 2-3 cm behind the palm and the fingers spread either side of it, so aiming the
+        wrist at the cube lands the hand beside it. The offset is measured from the model each pass
+        rather than hardcoded.
+        """
+        target = np.array([target_xy[0], target_xy[1], z], float)
+        for _ in range(iters):
+            self.reach(target)
+            offset = self.hand_centre() - target
+            offset[2] = 0.0
+            target = target - offset
+        self.reach(target)
 
     def cube_z(self) -> float:
         return float(self.data.xpos[self.cube][2])
@@ -166,12 +210,10 @@ def main() -> int:
             )
         writer.write(img)
 
-    def hold(seconds: float, *, grip: float | None = None) -> None:
+    def hold(seconds: float, *, flexion: float = 0.0) -> None:
         steps = max(1, int(seconds / robot.model.opt.timestep))
         for i in range(steps):
-            robot.set_ctrl()
-            if grip is not None:
-                robot.close_hand(grip)
+            robot.set_ctrl(flexion)
             mujoco.mj_step(robot.model, robot.data)
             if i % STEPS_PER_FRAME == 0:
                 frame()
@@ -182,25 +224,36 @@ def main() -> int:
         hold(0.5)
 
         stage["text"] = "REACH"
-        robot.reach(np.array([CUBE_XY[0], CUBE_XY[1], 0.860]))
+        robot.centre_on(CUBE_XY, 0.960)
         hold(0.9)
 
         stage["text"] = "DESCEND"
-        robot.reach(np.array([CUBE_XY[0], CUBE_XY[1], 0.775]))
+        robot.centre_on(CUBE_XY, DESCEND_Z)
         hold(0.8)
 
+        # Close in steps and STOP at the first contact. Closing past it is what happened before:
+        # the position-controlled fingers kept going, pushed the cube out of the hand and lost it.
+        # Stopping on contact is the three-finger version of reading jaw travel.
         stage["text"] = "CLOSE"
-        hold(0.9, grip=1.0)
-        print(f"hand closed; fingertips near z={robot.data.xpos[robot.cube][2]:.3f}")
+        flexion, contacts = 0.0, 0
+        for step_flexion in (0.25, 0.35, 0.45, 0.55, 0.70):
+            hold(0.30, flexion=step_flexion)
+            count = robot.contacts()
+            print(f"  flexion {step_flexion:.2f}: {count} hand-cube contacts")
+            if count:
+                flexion, contacts = step_flexion, count
+                break
+        print(f"stopped at flexion {flexion:.2f} with {contacts} contacts")
+        hold(0.40, flexion=flexion)
 
         stage["text"] = "LIFT"
-        robot.reach(np.array([CUBE_XY[0], CUBE_XY[1], 0.900]))
-        hold(1.0, grip=1.0)
+        robot.centre_on(CUBE_XY, DESCEND_Z + 0.070)
+        hold(1.0, flexion=flexion)
         rose = (robot.cube_z() - before) * 1000
         print(f"cube rose {rose:.1f} mm")
 
-        stage["text"] = f"VERIFY  {rose:+.0f} mm"
-        hold(0.6, grip=1.0)
+        stage["text"] = f"LIFT  flexion {flexion:.2f}, {contacts} contacts, {rose:+.0f} mm"
+        hold(0.6, flexion=flexion)
     finally:
         writer.release()
 
