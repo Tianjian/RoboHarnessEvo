@@ -1,0 +1,77 @@
+<mujoco model="dofbot_se">
+  <!-- The DOFBOT SE as the profile describes it: five joints, a parallel jaw, and a 26.6 degree
+       camera bolted 57 mm off the tool axis. Link lengths are set so the reach at grasp height
+       matches the measured 175 mm. -->
+  <option timestep="0.002" gravity="0 0 -9.81"/>
+
+  <visual>
+    <headlight ambient="0.30 0.30 0.30" diffuse="0.5 0.5 0.5"/>
+  </visual>
+
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" rgb1="0.88 0.90 0.92" rgb2="0.74 0.77 0.80"
+             width="256" height="256"/>
+    <material name="grid" texture="grid" texrepeat="6 6" reflectance="0.05"/>
+    <material name="link" rgba="0.82 0.84 0.86 1"/>
+    <material name="dark" rgba="0.22 0.24 0.28 1"/>
+    <material name="cube" rgba="0.90 0.65 0.18 1"/>
+  </asset>
+
+  <worldbody>
+    <geom name="floor" type="plane" size="1 1 0.005" material="grid"/>
+    <light pos="0.45 -0.35 1.1" dir="-0.35 0.25 -1" diffuse="0.7 0.7 0.7"/>
+    <camera name="observer" pos="0.62 -0.50 0.30" xyaxes="0.7071 0.7071 -0.0000 -0.1573 0.1573 0.9750" fovy="41"/>
+
+    <body name="base" pos="0 0 0.03">
+      <geom type="cylinder" size="0.030 0.030" pos="0 0 -0.030" material="dark"/>
+      <body name="j1" pos="0 0 0.005">
+        <joint name="q1" type="hinge" axis="0 0 1" range="-180 180" damping="3"/>
+        <geom type="cylinder" size="0.026 0.018" material="link"/>
+        <body name="shoulder" pos="0 0 0.025">
+          <joint name="q2" type="hinge" axis="0 1 0" range="-150 150" damping="2"/>
+          <geom type="capsule" fromto="0 0 0 0.085 0 0" size="0.011" material="link"/>
+          <body name="elbow" pos="0.085 0 0">
+            <joint name="q3" type="hinge" axis="0 1 0" range="-150 150" damping="2"/>
+            <geom type="capsule" fromto="0 0 0 0.075 0 0" size="0.010" material="link"/>
+            <body name="wrist" pos="0.075 0 0">
+              <joint name="q4" type="hinge" axis="0 1 0" range="-150 150" damping="2"/>
+              <geom type="capsule" fromto="0 0 0 0.030 0 0" size="0.009" material="link"/>
+              <body name="tool" pos="0.030 0 0">
+                <joint name="q5" type="hinge" axis="0 1 0" range="-150 150" damping="2"/>
+                <geom type="box" size="0.016 0.022 0.012" pos="0.012 0 0" material="dark"/>
+                <!-- the wrist camera, 57 mm off the tool axis, looking along the tool -->
+                <camera name="wrist" pos="0.030 0.062 0.0" quat="0.5 -0.5 0.5 -0.5" fovy="26.6"/>
+                <body name="finger_left" pos="0.024 -0.025 0">
+                  <joint name="jaw_left" type="slide" axis="0 1 0" range="0 0.0115" damping="6" armature="0.002"/>
+                  <geom name="finger_left" type="box" size="0.020 0.004 0.004" material="dark"
+                        friction="3.2 0.05 0.005" condim="6" solref="0.004 1"/>
+                </body>
+                <body name="finger_right" pos="0.024 0.025 0">
+                  <joint name="jaw_right" type="slide" axis="0 -1 0" range="0 0.0115" damping="6" armature="0.002"/>
+                  <geom name="finger_right" type="box" size="0.020 0.004 0.004" material="dark"
+                        friction="3.2 0.05 0.005" condim="6" solref="0.004 1"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+
+    <body name="cube" pos="0 0.140 0.015">
+      <joint name="cube_free" type="free"/>
+      <geom type="box" size="0.015 0.015 0.015" material="cube" mass="0.02"
+            friction="1.6 0.05 0.002" condim="4"/>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="a1" joint="q1" kp="200" forcerange="-40 40" ctrlrange="-3.15 3.15"/>
+    <position name="a2" joint="q2" kp="200" forcerange="-40 40" ctrlrange="-2.6 2.6"/>
+    <position name="a3" joint="q3" kp="200" forcerange="-40 40" ctrlrange="-2.6 2.6"/>
+    <position name="a4" joint="q4" kp="200" forcerange="-40 40" ctrlrange="-2.6 2.6"/>
+    <position name="a5" joint="q5" kp="200" forcerange="-40 40" ctrlrange="-2.6 2.6"/>
+    <position name="a_jaw_l" joint="jaw_left" kp="70" forcerange="-12 12" ctrlrange="0 0.0115"/>
+    <position name="a_jaw_r" joint="jaw_right" kp="70" forcerange="-12 12" ctrlrange="0 0.0115"/>
+  </actuator>
+</mujoco>

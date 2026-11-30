@@ -1,0 +1,38 @@
+# The G1, standing and reaching
+
+`scene.xml` is a humanoid reduced to what the grasp contract needs: a standing body, a five-joint
+right arm (shoulder yaw, three pitch joints, wrist), a parallel jaw and a head camera. The legs are
+static. **It does not walk** — the profile records the locomotion numbers separately, and that
+capability is exercised by `examples/mujoco_walk`, not here.
+
+```bash
+MUJOCO_GL=egl python examples/mujoco_g1/run.py
+```
+
+```
+FEASIBLE (unverified): grasp on unitree-g1 -- feasible
+  see window 2101 mm at (0, 300) mm; target radius 300 mm; reach 550 mm at grasp, 550 mm at approach
+this body is a datasheet profile, so the verdict above is the honest one
+```
+
+The verdict is **UNASSESSABLE**, exit 3, and the run prints that line itself. The G1 can almost
+certainly do this; nobody measured this body, and the harness will not lend a number it has not
+earned. That is the difference between this scene and the DOFBOT one, where the numbers came from
+the hardware.
+
+## What works, and what does not
+
+| stage | state |
+|---|---|
+| STAND, REACH, DESCEND | work; pose IK reaches the target with the tool vertical |
+| CLOSE | the jaws close but do not find the cube |
+| LIFT | **does not hold** |
+
+Two causes, both recorded rather than hidden: a five-joint chain cannot always satisfy the
+vertical-tool constraint, so the solver falls back to position only and the tool arrives tilted;
+and the table was moved to 300 mm because the arm's 380 mm reach could not cross the 420 mm gap the
+first layout gave it. Both are mismatches between what the datasheet promises and what the
+simulated link lengths deliver — the kind of thing a datasheet profile is supposed to be checked
+against, and here it was not, because there was never a real G1 to check it against.
+
+That is the honest status of a datasheet body: **it produces plans, not evidence.**

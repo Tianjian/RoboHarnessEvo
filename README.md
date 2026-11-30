@@ -106,6 +106,32 @@ evo capability --body examples/g1_humanoid/body_profile.json --camera overhead \
 #   FEASIBLE (unverified) ... exit 3
 ```
 
+## The idea: a loop an agent can run
+
+Robots are usually programmed by changing the controller and re-running until it works. That
+assumes two things that cheap hardware breaks: **the body is known**, and **the task is feasible**.
+This project makes both of them measurable instead of assumed.
+
+<p align="center">
+  <img src="docs/img/the-loop.png" alt="Real to Sim identification, Sim to Real validation, and the ledger that feeds back" width="780">
+</p>
+
+* **Real → Sim (identification).** Measurements become a `BodyProfile`, including
+  `description_error` — how far the hardware is from its model — and `sensors`, which say whether a
+  signal can support a claim at all.
+* **Sim → Real (validation).** The capability layer decides what the body can do and derives the
+  parameters; the plan runs in simulation, then on the body; a ledger records the mismatch by class
+  (field of view, orientation, geometry, actuator).
+* **The loop closes** when the ledger is written back into `description_error`, which moves the
+  capability region, which changes which scenarios are worth programming.
+
+The agent's role is to drive both loops: write the probes, read the failures, classify them, update
+the profile, and **generate the task scenarios from the feasible region** rather than from a wish.
+"Automatic programming" here means something specific — a plan is only generated inside the region
+the evidence supports.
+
+Full argument: [`docs/the-loop.md`](docs/the-loop.md).
+
 ## One simulation per configuration
 
 Each example body has a MuJoCo scene for the stages that body actually has, and each run asks the
@@ -116,8 +142,8 @@ capability layer before it moves.
 | `cylindrical-demo` (4 DOF) | `examples/mujoco_grasp` | PARK → OBSERVE → APPROACH → DESCEND → CLOSE → LIFT → VERIFY | the approved plan executed; the cube rises 94 mm |
 | `gantry-demo` (1 DOF) | `examples/mujoco_gantry` | — | the **refusal**: a target 140 mm off a slide that reaches one point |
 | `stepper-demo` (walking) | `examples/mujoco_walk` | STAND → WALK → STEP → GOAL | a 50 mm step cleared, a 120 mm step refused |
-| `dofbot_se` (5 DOF) | — | capability only | no Mujoco body; its numbers are the real arm's |
-| `unitree-g1` (23 DOF) | — | capability only | datasheet, never measured, so nothing to simulate |
+| `dofbot_se` (5 DOF) | `examples/mujoco_dofbot` | OBSERVE → APPROACH → DESCEND → CLOSE | simulated to its measured profile; lift does not hold yet |
+| `unitree-g1` (23 DOF) | `examples/mujoco_g1` | STAND → REACH → DESCEND → CLOSE | datasheet body: it produces plans, not evidence |
 
 ## The plan, executed
 
