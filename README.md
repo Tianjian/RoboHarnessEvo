@@ -142,7 +142,7 @@ capability layer before it moves.
 | `cylindrical-demo` (4 DOF) | `examples/mujoco_grasp` | PARK → OBSERVE → APPROACH → DESCEND → CLOSE → LIFT → VERIFY | the approved plan executed; the cube rises 94 mm |
 | `gantry-demo` (1 DOF) | `examples/mujoco_gantry` | — | the **refusal**: a target 140 mm off a slide that reaches one point |
 | `stepper-demo` (walking) | `examples/mujoco_walk` | STAND → WALK → STEP → GOAL | a 50 mm step cleared, a 120 mm step refused |
-| `dofbot_se` (5 DOF) | `examples/mujoco_dofbot` | OBSERVE → APPROACH → DESCEND → CLOSE | the **URDF-derived model** from dofbot-grasp; lift does not hold yet |
+| `dofbot_se` (5 DOF) | `examples/mujoco_dofbot` | the shipped flow: PARK → … → HOLD | **runs `dofbot_grasp`'s own controller** in its own model; `ok: True` |
 | `unitree-g1` (43 actuators) | `examples/mujoco_g1` | STAND → REACH → DESCEND → CLOSE | the **Menagerie model** is vendored and stands; the clip uses a reduced body |
 
 <table>

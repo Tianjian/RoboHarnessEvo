@@ -1,62 +1,51 @@
-# The DOFBOT SE, using the URDF-derived model
+# The DOFBOT SE: the shipped controller, in its own model
 
-`assets/dofbot_se.xml` is the model from the **dofbot-grasp** project, derived from the arm's own
-URDF: joint origins, axes and limits verbatim, STL visuals, the servo-driven parallel jaw and the
-wrist camera at its measured mount. It is the same geometry the profile was measured on, so the
-capability check and the simulation describe one arm rather than two approximations of it.
+This is not a reimplementation. The run imports `dofbot_grasp.controller.grasp_task` — the sequence
+the arm executes on hardware — and drives it through `dofbot_grasp.hardware.SimRobot`, the
+simulator backend written for that controller. The model is the URDF-derived `assets/dofbot_se.xml`
+from the same project, and the numbers the capability layer checks were measured on that arm.
 
-The hand-built scene the example started with is gone; see `assets/README.md` for what the meshes
-went through on the way in (decimated 16 MB → 5.8 MB, collision geometry untouched).
+So three things are the same object rather than three approximations of one: **the controller, the
+body, and the profile.**
 
 ```bash
-MUJOCO_GL=egl python examples/mujoco_dofbot/run.py
-MUJOCO_GL=egl python examples/mujoco_dofbot/run.py --radius 0.162   # what the hardware hit
+DOFBOT_GRASP=/path/to/dofbot-grasp MUJOCO_GL=egl python examples/mujoco_dofbot/run.py
 ```
+
+The checkout is looked for beside this project by default. It is a run-time dependency of the demo,
+not of the package: `roboharness_evo` itself needs only NumPy.
+
+## What one run produces
 
 ```
 FEASIBLE: grasp on dofbot-se -- feasible
-  see window 70 mm at (0, 140) mm; reach 175 mm at grasp, 150 mm at approach
+  see window 70 mm at (0, 141) mm; target radius 141 mm; reach 175 mm at grasp, 150 mm at approach
   grasp_height_bias_m = 0.02
-measured look offset (0, 62) mm, linkage bias 20 mm
+
+stages: PARK -> OBSERVE -> WATCH -> CENTRE -> MEASURE -> ALIGN -> APPROACH -> DESCEND
+     -> CLOSE -> LIFT -> VERIFY -> HOLD
+  ok: True
+  measured: {'x': 0.0015, 'y': 0.1403, 'yaw': -0.0038, 'iou': 0.957}
 ```
 
-The look offset is **measured from the model**, not copied from the profile: the run drives the arm
-to a pose, casts the wrist camera's axis onto the table and prints `(3, 57) mm` — the mirror of the
-62 mm the real arm produced. That check is the cheapest way to catch a camera mounted backwards,
-which is exactly the bug the hardware session spent a day on.
+The gate comes first: if `assess()` says the target is outside the window or outside reach, the
+controller is never called and the run exits 2. Move the seed to 165 mm and that is exactly what
+happens — the same inversion the hardware hit, `approach point at height 65 mm is outside reach
+(150 mm) although the grasp below it is inside`.
 
-## The refusal the hardware produced, reproduced
+## Why the earlier scene was wrong
 
-Run it with the cube at 162 mm, where the real arm failed:
+The first version of this demo reimplemented the flow with its own IK: a hard vertical-tool
+constraint, an exact position at the approach height, 6 mm tolerance. The real controller does
+none of that — `_ik_approach` asks only that the fingertip clear 35 mm and land within **45 mm**
+of the target, because the descent is where the position has to be right. Reimplementing the flow
+therefore replaced a working strategy with a stricter one that failed, and then blamed the body for
+it.
 
-```
-$ ... --radius 0.162
-INFEASIBLE: grasp on dofbot-se -- approach point at height 65 mm is outside reach (150 mm)
-although the grasp below it is inside -- a vertical approach is not available here
-```
+That is the failure mode this whole package is about, committed by the demo that was supposed to
+illustrate it. The fix is not a better copy; it is to stop copying.
 
-Same profile, same inversion, same exit code 2 — and this time nothing moves.
+## Assets
 
-![the DOFBOT simulated to its measured profile](https://github.com/Tianjian/RoboHarnessEvo/raw/main/docs/img/mujoco_dofbot.gif)
-
-*Left: the observer camera. Right: the same moment from above, where the jaws and the cube are
-visible side by side.*
-
-## What works, and what does not
-
-| stage | state |
-|---|---|
-| OBSERVE 62 mm off the cube | works; the same geometry the real arm needed |
-| APPROACH, DESCEND | works; `solve_ik` reaches the target to 0.2 mm with the tool vertical |
-| CLOSE | the jaws contact the cube and stop short of full travel |
-| LIFT | **does not hold.** The jaws contact the cube (closed 6.7 mm of 11.5) and it does not rise. |
-
-The lift failure is a real result, not a bug left in. The model's jaws are prismatic slides chosen
-for parallel motion, so they keep their length; the real linkage shortens while open and lengthens
-as it closes. With the tool held vertical this arm also runs out of vertical travel around 60 mm, so
-the approach and lift are solved without the vertical constraint. Both belong in the mismatch ledger
-as B3 entries, and the honest reading is that the model is faithful to the geometry and not yet to
-the grip.
-
-The executed, verified grasp in this project is the cylindrical arm's
-(`examples/mujoco_grasp`, cube rises 94 mm), where the linkage is modelled.
+`assets/dofbot_se.xml` and its meshes are from the dofbot-grasp project, decimated 16 MB → 5.8 MB
+for repository size; collision geometry untouched. See `assets/README.md`.
