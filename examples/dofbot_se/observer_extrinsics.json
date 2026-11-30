@@ -1,0 +1,19 @@
+{
+  "source": "dofbot-grasp RESULTS.md: 'Observer is placed at (660, 280, 240) mm aimed at (80, 40, 150) mm, 41 deg vertical field'",
+  "note": "Derived from the placement record, not re-measured. The look-at construction is the one the placement implies; the aim point fixes the rotation completely up to the choice of up-vector, which the tripod makes vertical.",
+  "frame": "base, millimetres, z up",
+  "position_mm": [660.0, 280.0, 240.0],
+  "aim_mm": [80.0, 40.0, 150.0],
+  "up": [0.0, 0.0, 1.0],
+  "fov_vertical_deg": 41.0,
+  "intrinsics": {
+    "fx": 639.9,
+    "fy": 640.2,
+    "cx": 281.9,
+    "cy": 290.4,
+    "dist": [-0.073, 0.074],
+    "image_size": [640, 480],
+    "rms_px": 0.65,
+    "source": "dofbot-grasp calib/intrinsics_observer.json, 15 views"
+  }
+}

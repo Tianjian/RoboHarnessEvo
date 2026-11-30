@@ -52,6 +52,30 @@
 一个具备 VLM 能力的 Agent（见 §4.5）——但它要判读的东西，已经由这两帧定死了：
 **本体视角在需要它的位姿上看不见被测对象，而外部视角看得见。**
 
+### 外参从同项目的布放记录来，不重标定
+
+真机外部相机的位姿不必重新标：dofbot-grasp 的记录里写着
+「Observer is placed at (660, 280, 240) mm aimed at (80, 40, 150) mm, 41 deg vertical」——
+位置 + 瞄准点就唯一确定了旋转（只剩三脚架的竖直约定）。
+
+用它把**腕部相机量到的世界点**投到真机观测图上（`tools/observer_project.py`）：
+
+| 点 | 世界坐标 (mm) | 投影像素 |
+|---|---|---|
+| tcp（伺服回读） | (−74, 154, 85) | (423, 334) |
+| cube（腕部相机测得） | (−17, 169, 90) | (428, 341) |
+| base | (0, 0, 0) | (276, 407) |
+
+<p align="center">
+  <img src="img/observer_projection.png" alt="recorded world points projected into the real observer photograph" width="560">
+</p>
+
+<p align="center"><em>绿色标记是投影。tcp 与方块标记正好落在夹爪夹持的那个方块上——
+腕部相机量出的世界位置，与外部相机看到的位置是同一个。</em></p>
+
+**这就是 probe 需要的 `object_pose`**：外部视角把"物体在哪"从断言变成可计算的量。
+这一步没有跑任何新的真机测量，只用了项目里已有的布放记录与标定。
+
 ## 3. 第三方视角给的是什么
 
 它给了三样本体视角拿不到的东西：

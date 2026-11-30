@@ -118,8 +118,21 @@ cube needs a frame containing the jaws and the cube. So `ProbeContext` demands t
 in the same frame as the tool's — a context that can only describe the body cannot satisfy it.
 
 The judgement half is an agent's, not a threshold's: `VisionAgent` is that boundary, and the report
-records which agent answered and what it said. Argument:
-[`docs/identification.md`](docs/identification.md).
+records which agent answered and what it said.
+
+The external frame the probes need is not a new calibration either. dofbot-grasp recorded where its
+observer stood and what it aimed at; projecting the session's own world points through that record
+lands the tool and the cube on the cube in the photograph:
+
+<p align="center">
+  <img src="docs/img/observer_projection.png" alt="recorded world points projected onto the real observer photograph" width="520">
+</p>
+
+<p align="center"><em>Green crosses: the tool centre and the cube, projected from their recorded
+world positions into the real frame. Both land on the cube the jaws are holding — the wrist
+camera's measurement and the external camera's measurement are of the same object.</em></p>
+
+Argument: [`docs/identification.md`](docs/identification.md).
 
 ## Why this exists
 
@@ -152,9 +165,9 @@ copy.
 | `probe` (reach, look offset, gripper, visibility) | **done**, runnable against a scene |
 | the looking half | `VisionAgent` interface; `PixelAgent` is a labelled fallback |
 | `ledger` | **done** — `compare()` classifies a difference as B1–B4 and proposes the `description_error` edit. Validated against injected faults, and run on the DOFBOT's own records (`tools/ledger_dofbot.py`): it finds the finger is 56 mm below the tool, not the 9.9 the model claims |
-| hardware probe | needs an external camera's extrinsics — wiring, not new principle. Until then the ledger runs on records already committed, not on a live rig |
+| hardware probe | the external camera's extrinsics come from dofbot-grasp's placement record, verified by projecting the session's own world points onto its photograph ([`observer_projection.png`](docs/img/observer_projection.png)). What is missing is the live connection, not the calibration |
 
-78 tests · `ruff` and `mypy` clean · 35 exported names.
+83 tests · `ruff` and `mypy` clean · 35 exported names.
 
 ## License
 
