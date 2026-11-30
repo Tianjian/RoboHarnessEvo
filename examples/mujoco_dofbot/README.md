@@ -33,6 +33,20 @@ controller is never called and the run exits 2. Move the seed to 165 mm and that
 happens — the same inversion the hardware hit, `approach point at height 65 mm is outside reach
 (150 mm) although the grasp below it is inside`.
 
+## The recording view
+
+One camera, composed for the frame: the arm's full height, the cube and the table edge all fit at
+GIF size. It is added in `assets/scene_run.xml`, which includes the vendored model unmodified.
+
+The model ships two cameras of its own and neither is right for this:
+
+* `overview` is calibrated against the real bench, so it is the reference frame for comparing a
+  render with a photograph — but it is a low, oblique view that crops the arm at the top.
+* `wrist_cam` renders **black** in a plain MuJoCo render, because the mount sits inside the palm
+  geometry; the controller gets usable frames from it through the project's `RealCamera` path,
+  which applies the measured intrinsics and distortion. And at the grasp height it sees the jaws
+  and nothing else, which is the reason the controller verifies with jaw travel at all.
+
 ## Why the earlier scene was wrong
 
 The first version of this demo reimplemented the flow with its own IK: a hard vertical-tool

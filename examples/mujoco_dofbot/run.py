@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PROFILE = ROOT / "examples" / "dofbot_se" / "body_profile.json"
 SCENE = ROOT / "examples" / "mujoco_dofbot" / "scene.xml"
 MODEL = ROOT / "examples" / "mujoco_dofbot" / "assets" / "dofbot_se.xml"
+RECORD_SCENE = ROOT / "examples" / "mujoco_dofbot" / "assets" / "scene_run.xml"
 DEFAULT_GRASP = Path("/home/toby/Desktop/dofbot-grasp")
 #: Seeds the shipped trial uses: all inside the observation window, all confirmed visible.
 SEEDS = [(0.000, 0.141), (-0.020, 0.140), (0.010, 0.160)]
@@ -90,7 +91,7 @@ def main() -> int:
 
     # 2. The shipped controller, through the shipped simulator backend, on the shipped model.
     # the wrapper scene includes the vendored model and adds the recording cameras
-    model = mujoco.MjModel.from_xml_path(str(SCENE))
+    model = mujoco.MjModel.from_xml_path(str(RECORD_SCENE))
     data = mujoco.MjData(model)
     cube = model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, "cube_free")]
     data.qpos[cube:cube + 3] = [args.seed[0], args.seed[1], 0.015]
@@ -105,19 +106,26 @@ def main() -> int:
         real_cameras["wrist_cam"] = RealCamera(intrinsics)
 
     io = SimRobot(model, data, img_w=640, img_h=480, real_cameras=real_cameras or None)
-    renderer = mujoco.Renderer(model, height=360, width=480)
-    writer = cv2.VideoWriter(args.out, cv2.VideoWriter_fourcc(*"mp4v"), 12, (960, 360))
-    stage = {"text": "PARK"}
+    # One view, composed to hold the whole cell at GIF size: the arm's full height, the cube and
+    # the table's edge. The model's own `overview` is calibrated against the real bench and is kept
+    # as the reference frame, but it crops the arm; the wrist lens is deliberately not shown,
+    # because at the grasp height it sees the jaws and nothing else -- which is exactly why the
+    # controller verifies with jaw travel instead.
+    renderer = mujoco.Renderer(model, height=480, width=640)
+    writer = cv2.VideoWriter(args.out, cv2.VideoWriter_fourcc(*"mp4v"), 12, (640, 480))
+    stage = {"text": "PARK", "note": ""}
 
     def frame() -> None:
-        views = []
-        for camera in ("side", "top"):
-            renderer.update_scene(data, camera=camera)
-            views.append(np.ascontiguousarray(renderer.render()[:, :, ::-1]))
-        strip = np.hstack(views)
-        cv2.putText(strip, stage["text"], (10, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.7,
+        renderer.update_scene(data, camera="view")
+        img = np.ascontiguousarray(renderer.render()[:, :, ::-1])
+        cv2.rectangle(img, (0, 0), (640, 44), (18, 20, 24), -1)
+        cv2.putText(img, stage["text"], (12, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8,
                     (0, 255, 255), 2, cv2.LINE_AA)
-        writer.write(strip)
+        if stage["note"]:
+            cv2.rectangle(img, (0, 444), (640, 480), (18, 20, 24), -1)
+            cv2.putText(img, stage["note"], (12, 470), cv2.FONT_HERSHEY_SIMPLEX, 0.6,
+                        (220, 220, 220), 1, cv2.LINE_AA)
+        writer.write(img)
 
     original_command = io.command
     staged: list[str] = []
@@ -125,7 +133,7 @@ def main() -> int:
     def on_stage(tag: str) -> None:
         stage["text"] = tag
         staged.append(tag)
-        for _ in range(4):
+        for _ in range(6):
             frame()
 
     def recording_command(target, gripper=None):
@@ -136,6 +144,11 @@ def main() -> int:
     io.command = recording_command  # type: ignore[method-assign]
 
     result: dict = {}
+    note_source = {}
+
+    def note(text: str) -> None:
+        stage["note"] = text
+
     try:
         result = grasp_task(io, detector(), on_stage=on_stage, hold_s=args.hold,
                             watch_timeout_s=30.0)
@@ -146,7 +159,7 @@ def main() -> int:
 
     subprocess.run(
         ["ffmpeg", "-y", "-i", args.out, "-vf",
-         "fps=8,scale=460:-1:flags=lanczos,split[a][b];"
+         "fps=6,scale=520:-1:flags=lanczos,split[a][b];"
          "[a]palettegen=max_colors=32:stats_mode=diff[p];[b][p]paletteuse=dither=none",
          "-loop", "0", args.gif],
         capture_output=True, check=False,
