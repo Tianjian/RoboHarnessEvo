@@ -117,6 +117,25 @@ body_profile.json ──► capability_report.json ──► plan + 场景
 
 <p align="center"><em>左：DOFBOT 按实测档案仿真。右：G1 作为 datasheet 本体。</em></p>
 
+## 5.9 台账已经是代码，不是示意图
+
+```python
+ledger = compare(sim, real, reference="base")
+# [B2 orientation] the x axis is mirrored between the runs
+ledger.to_description_error()   # {'axis_x_inverted': 1.0}
+```
+
+三类已知故障的实际判读：
+
+| 注入的故障 | 台账判定 | 写回 |
+|---|---|---|
+| 安装绕工具轴转 180° | `B2` x 轴镜像 | `axis_x_inverted: 1.0` |
+| 连杆整体放大 1.25 | `B3` 每点按距基座比例偏移 | `link_scale: 0.25` |
+| 度数当比例（指令 0.0115，到达 0.23） | `B4` 指令与到达不符 | `actuator_ratio: 20.0` |
+
+**为什么"分类"比"数值"重要**：三类故障的修法完全不同——转轴要去查坐标系，缩放要去查模型，
+单位要去查执行器。报告"位姿不一致"等于没报告。
+
 ## 6. 今天的边界
 
 诚实地列出还没做到的：

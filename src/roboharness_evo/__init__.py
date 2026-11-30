@@ -32,6 +32,7 @@ from .body.profile import (
 from .eval.distribution import DistributionVerdict, rate_verdict, wilson_interval
 from .eval.threshold import Derived, Fixed, Rate, Threshold
 from .eval.verdict import Verdict, combine
+from .ledger import Finding, Ledger, Observation, compare
 
 __version__ = "0.1.0"
 
@@ -42,10 +43,13 @@ __all__ = [
     "Claim",
     "Derived",
     "DistributionVerdict",
+    "Finding",
     "Fixed",
     "GripperProbe",
+    "Ledger",
     "LocomotionSpec",
     "LookOffsetProbe",
+    "Observation",
     "Obstacle",
     "ProbeReport",
     "Rate",
@@ -61,6 +65,7 @@ __all__ = [
     "assess",
     "assess_traverse",
     "combine",
+    "compare",
     "load",
     "rate_verdict",
     "resolve_claim",

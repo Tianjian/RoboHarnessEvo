@@ -13,6 +13,11 @@ both.** This makes them measurable, and loops the measurements back into the pla
 | **Sim → Real** | run it, classify every difference | a ledger: field of view, orientation, geometry, actuator |
 | **the loop** | the ledger rewrites `description_error`, which moves the region | a plan the evidence supports |
 
+The return edge is code, not a diagram: `compare(sim, real)` names the kind of difference and
+proposes the edit. A `roll` comes back as *the x axis is mirrored*; a link error as *every point is
+out by a factor 1.25 of its distance from the base*; a unit mistake as *commanded 0.0115, achieved
+0.23*. Each kind implies a different repair, which is why naming it matters more than measuring it.
+
 Both directions are measurements and a classification — no judgement calls — so an agent can run
 them. The one place judgement is needed is *looking at frames*, and that is where a vision agent
 sits (see [Identification](#identification)).
@@ -146,10 +151,10 @@ copy.
 | `profile` · `capability` · `observability` · `eval` · `backends` | **done** |
 | `probe` (reach, look offset, gripper, visibility) | **done**, runnable against a scene |
 | the looking half | `VisionAgent` interface; `PixelAgent` is a labelled fallback |
-| sim2real ledger | classification defined (B1–B4), **no automatic differ** |
+| `ledger` | **done** — `compare()` classifies a difference as B1–B4 and proposes the `description_error` edit; validated against injected faults, not yet against a real run |
 | hardware probe | needs an external camera's extrinsics — wiring, not new principle |
 
-62 tests · `ruff` and `mypy` clean · 31 exported names.
+74 tests · `ruff` and `mypy` clean · 35 exported names.
 
 ## License
 
