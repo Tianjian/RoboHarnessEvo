@@ -25,7 +25,7 @@ sits (see [Identification](#identification)).
 |---|---|---|
 | `evo capability` | can it see it, reach it, grip it | `0` yes · `2` no · `3` nobody measured it |
 | `evo traverse` | can it walk it, and can it see far enough ahead | same |
-| `evo claims` | what signal could testify to the result | `0` a signal was found |
+| `evo claims` | what signal could testify to the result | `0` a signal was found · `3` none can |
 | `evo rate` | did it work, over how many trials | `0` pass · `1` fail · `3` too few trials |
 
 Three separate outcomes, not one boolean. Collapsing "cannot" into "failed" is how a gate ends up
@@ -86,11 +86,6 @@ same exit code.</em></p>
 
 ## Identification
 
-> The gripper line is worth a second look: the joint is declared to travel 11.5 mm and the probe
-> measured 14.5. Measuring found something the model does not admit — which is the entire point of
-> measuring rather than reading the model.
-
-
 Measuring the body is probes, not a person with a rig. Each field is a program with an evidence
 trail:
 
@@ -100,6 +95,10 @@ look_offset  cast the optical axis onto the table     57 mm from the tool
 gripper      command and read back the travel         14.5 mm on a joint declared 11.5
 visibility   render every camera at the grasp pose    wrist: no   observer: yes
 ```
+
+The gripper line is worth a second look: the joint is declared to travel 11.5 mm and the probe
+measured 14.5. Measuring found something the model does not admit — which is the point of measuring
+rather than reading it.
 
 <p align="center">
   <img src="docs/img/probe-frames.png" alt="wrist view and external view at the same pose" width="620">
