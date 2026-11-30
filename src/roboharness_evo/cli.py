@@ -12,7 +12,7 @@ import json
 import sys
 from pathlib import Path
 
-from .body.capability import TaskSpec, assess
+from .body.capability import Obstacle, TaskSpec, TraverseTask, assess
 from .body.observability import Claim, SignalSpec, UnassessableClaim, resolve_claim
 from .body.profile import load
 from .eval.distribution import rate_verdict
@@ -48,6 +48,35 @@ def cmd_capability(args: argparse.Namespace) -> int:
             )
             + "\n"
         )
+    return report.verdict.exit_code
+
+
+def cmd_traverse(args: argparse.Namespace) -> int:
+    body = load(args.body)
+    obstacles = (
+        [
+            Obstacle(
+                (float(part.split(",")[0]), float(part.split(",")[1])), float(part.split(",")[2])
+            )
+            for part in args.obstacle
+        ]
+        if args.obstacle
+        else []
+    )
+    task = TraverseTask(
+        name=args.task,
+        goal_xy_m=(args.goal_x, args.goal_y),
+        obstacles=obstacles,
+        corridor_half_width_m=args.corridor,
+        lookahead_m=args.lookahead,
+        time_budget_s=args.time_budget,
+        observe_camera=args.camera,
+        observe_height_m=args.observe_height,
+    )
+    report = assess(task, body)
+    print(report.describe())
+    for note in report.notes:
+        print(f"  note: {note}")
     return report.verdict.exit_code
 
 
@@ -96,6 +125,21 @@ def main(argv: list[str] | None = None) -> int:
     cap.add_argument("--camera", default="wrist")
     cap.add_argument("--json", default=None, help="write the report here")
     cap.set_defaults(func=cmd_capability)
+
+    tr = sub.add_parser("traverse", help="can this body walk the path?")
+    tr.add_argument("--body", required=True)
+    tr.add_argument("--task", default="traverse")
+    tr.add_argument("--goal-x", type=float, required=True)
+    tr.add_argument("--goal-y", type=float, required=True)
+    tr.add_argument(
+        "--obstacle", nargs="*", default=None, help="x,y,height_m  (repeatable via repeated groups)"
+    )
+    tr.add_argument("--corridor", type=float, default=0.30, help="half width, metres")
+    tr.add_argument("--lookahead", type=float, default=1.0, help="metres of path it must see")
+    tr.add_argument("--time-budget", type=float, default=60.0)
+    tr.add_argument("--observe-height", type=float, default=1.5)
+    tr.add_argument("--camera", default="overhead")
+    tr.set_defaults(func=cmd_traverse)
 
     cl = sub.add_parser("claims", help="which signal can support a claim on this body?")
     cl.add_argument("--body", required=True)

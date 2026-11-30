@@ -10,7 +10,7 @@ This package answers that question before any change is judged, and refuses to j
 whose claims the body's sensors cannot support.
 """
 
-from .body.capability import TaskSpec, assess
+from .body.capability import Obstacle, TaskSpec, TraverseTask, assess, assess_traverse
 from .body.observability import Claim, SignalSpec, resolve_claim
 from .body.profile import (
     ActuatorSpec,
@@ -35,14 +35,18 @@ __all__ = [
     "Derived",
     "DistributionVerdict",
     "Fixed",
+    "LocomotionSpec",
+    "Obstacle",
     "Rate",
     "ReachSample",
     "SensorSpec",
     "SignalSpec",
     "TaskSpec",
     "Threshold",
+    "TraverseTask",
     "Verdict",
     "assess",
+    "assess_traverse",
     "combine",
     "load",
     "rate_verdict",

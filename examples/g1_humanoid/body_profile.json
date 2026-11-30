@@ -11,7 +11,7 @@
       "unit": "fraction",
       "open_value": 0.0,
       "closed_value": 1.0,
-      "travel_m": 0.080,
+      "travel_m": 0.08,
       "linkage": "rigid"
     }
   },
@@ -28,9 +28,21 @@
     }
   },
   "reach_samples": [
-    {"height_m": 0.000, "max_radius_m": 0.55, "measured": false},
-    {"height_m": 0.100, "max_radius_m": 0.45, "measured": false},
-    {"height_m": 0.300, "max_radius_m": 0.30, "measured": false}
+    {
+      "height_m": 0.0,
+      "max_radius_m": 0.55,
+      "measured": false
+    },
+    {
+      "height_m": 0.1,
+      "max_radius_m": 0.45,
+      "measured": false
+    },
+    {
+      "height_m": 0.3,
+      "max_radius_m": 0.3,
+      "measured": false
+    }
   ],
   "cameras": [
     {
@@ -40,10 +52,27 @@
       "cx": 640.0,
       "cy": 480.0,
       "fov_deg": 70.0,
-      "image_size": [1280, 960],
-      "look_offset_xy_m": [0.0, 0.0],
-      "mount_offset_m": [0.0, 0.0, 0.0],
+      "image_size": [
+        1280,
+        960
+      ],
+      "look_offset_xy_m": [
+        0.0,
+        0.0
+      ],
+      "mount_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
       "extrinsics_measured": false
     }
-  ]
+  ],
+  "locomotion": {
+    "max_step_height_m": 0.1,
+    "max_slope_deg": 15.0,
+    "range_m": 2000.0,
+    "speed_mps": 2.0,
+    "measured": false
+  }
 }

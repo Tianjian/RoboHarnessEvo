@@ -32,3 +32,37 @@ difference between a working plan and a plausible one.
 
 This is also why the original harness could stay green for so long: its bodies came with accurate
 descriptions, so the description was never the variable.
+
+## The same body, walking
+
+The locomotion demos in the original project (`examples/demos/g1/lerobot_locomotion.py`,
+`examples/demos/sonic/locomotion.py`) drive this same G1 with GR00T and GEAR-SONIC controllers. On
+a walking task the contract asks different questions through the same interface:
+
+| question | grasping | walking |
+|---|---|---|
+| can it get there? | reach radius at the grasp height | walking range, and the time budget |
+| what is in the way? | the pre-grasp point above the target | step height, against what is on the path |
+| can it perceive it? | the 70 mm observation window | a corridor: how far ahead the camera sees |
+
+```
+$ evo traverse --body examples/g1_humanoid/body_profile.json --goal-x 0 --goal-y 8
+FEASIBLE (unverified) ... distance 8 m, window 2.10 m, step height 100 mm -- exit 3
+
+$ evo traverse --body examples/g1_humanoid/body_profile.json --goal-x 0 --goal-y 8 \
+               --obstacle 0,4,0.18
+INFEASIBLE ... obstacle 180 mm high at (0.00, 4.00) exceeds the 100 mm step height -- exit 2
+
+$ evo traverse --body examples/g1_humanoid/body_profile.json --goal-x 0 --goal-y 8 \
+               --lookahead 3.0
+INFEASIBLE ... the camera covers 2.10 m of path, less than the 3.00 m needed to react at
+2.0 m/s -- it would walk blind into whatever it cannot see -- exit 2
+```
+
+The last one is the generalization this example exists for. On the arm, the window was **70 mm of
+desk** and the failure was "the cube is not in frame". Here the window is **2.1 m of path** and the
+failure is "it cannot see far enough ahead to stop". Same question, one dimension larger:
+
+> how much of the world does this body's sensing actually cover, and is that enough for the speed
+> it moves at?
+

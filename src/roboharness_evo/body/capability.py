@@ -57,6 +57,7 @@ class CapabilityReport:
     reasons: list[str] = field(default_factory=list)
     regions: Regions | None = None
     derived_parameters: dict[str, float] = field(default_factory=dict)
+    details: dict[str, float] = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
 
     @property
@@ -88,6 +89,8 @@ class CapabilityReport:
                 f"reach {_fmt(r.reach_radius_grasp_m)} at grasp, "
                 f"{_fmt(r.reach_radius_approach_m)} at approach"
             )
+        for key, value in self.details.items():
+            lines.append(f"  {key} = {value:g}")
         for key, value in self.derived_parameters.items():
             lines.append(f"  {key} = {value:g}")
         return "\n".join(lines)
@@ -116,7 +119,14 @@ def see_centre(camera, tool_xy_m: tuple[float, float]) -> tuple[float, float]:
     return (tool_xy_m[0] + camera.look_offset_xy_m[0], tool_xy_m[1] + camera.look_offset_xy_m[1])
 
 
-def assess(task: TaskSpec, body: BodyProfile) -> CapabilityReport:
+def assess(task, body: BodyProfile) -> CapabilityReport:
+    """Decide whether the body can do the task, dispatching on what kind of task it is."""
+    if isinstance(task, TraverseTask):
+        return assess_traverse(task, body)
+    return assess_grasp(task, body)
+
+
+def assess_grasp(task: TaskSpec, body: BodyProfile) -> CapabilityReport:
     """Decide whether the body can see, reach and grasp the target as asked."""
     reasons: list[str] = []
     notes: list[str] = []
@@ -229,5 +239,128 @@ def assess(task: TaskSpec, body: BodyProfile) -> CapabilityReport:
         reasons=reasons,
         regions=regions,
         derived_parameters=derived,
+        notes=notes,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Walking
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Obstacle:
+    """Something on the path that has to be stepped over or around."""
+
+    xy_m: tuple[float, float]
+    height_m: float
+    width_m: float = 0.0
+
+
+@dataclass(frozen=True)
+class TraverseTask:
+    """Walk to a goal, over whatever is on the way, while seeing far enough ahead."""
+
+    name: str
+    goal_xy_m: tuple[float, float]
+    obstacles: list[Obstacle] = field(default_factory=list)
+    corridor_half_width_m: float = 0.30
+    #: How far ahead the body must see an obstacle to react in time at its own speed.
+    lookahead_m: float = 1.0
+    time_budget_s: float = 60.0
+    observe_camera: str = "overhead"
+    observe_height_m: float = 1.5
+
+
+def assess_traverse(task: TraverseTask, body: BodyProfile) -> CapabilityReport:
+    """Can this body walk the path, and can it see the path while doing so?"""
+    reasons: list[str] = []
+    notes: list[str] = []
+    details: dict[str, float] = {}
+
+    walk = body.locomotion
+    if walk is None:
+        return CapabilityReport(
+            task=task.name,
+            body=body.id,
+            feasible=False,
+            confidence="datasheet",
+            reasons=["this profile declares no locomotion capability; it is not a walking body"],
+        )
+
+    distance = math.hypot(*task.goal_xy_m)
+    details["distance_m"] = distance
+    details["range_m"] = walk.range_m
+    details["speed_mps"] = walk.speed_mps
+
+    # 1. Endurance and time.
+    if distance > walk.range_m:
+        reasons.append(f"goal {distance:.1f} m away exceeds the {walk.range_m:.1f} m walking range")
+    if walk.speed_mps <= 0:
+        reasons.append("no walking speed declared, so no arrival time can be promised")
+    elif distance / walk.speed_mps > task.time_budget_s:
+        reasons.append(
+            f"arrival needs {distance / walk.speed_mps:.0f} s at {walk.speed_mps:.1f} m/s, "
+            f"over the {task.time_budget_s:.0f} s budget"
+        )
+
+    # 2. Can it step over what is in the way? This is the walking analogue of "can it reach".
+    worst = max((o.height_m for o in task.obstacles), default=0.0)
+    details["tallest_obstacle_m"] = worst
+    details["max_step_height_m"] = walk.max_step_height_m
+    for obstacle in task.obstacles:
+        if obstacle.height_m > walk.max_step_height_m:
+            reasons.append(
+                f"obstacle {obstacle.height_m * 1000:.0f} mm high at "
+                f"({obstacle.xy_m[0]:.2f}, {obstacle.xy_m[1]:.2f}) exceeds the "
+                f"{walk.max_step_height_m * 1000:.0f} mm step height"
+            )
+            break
+
+    # 3. Perception: the same window idea, widened to a corridor. The camera has to see a stretch
+    #    of path long enough to react to whatever is on it, and wide enough to hold the corridor.
+    try:
+        camera = body.camera(task.observe_camera)
+    except KeyError:
+        return CapabilityReport(
+            task=task.name,
+            body=body.id,
+            feasible=False,
+            confidence="datasheet",
+            reasons=[f"no camera {task.observe_camera!r}"],
+        )
+    window = see_window(camera.fov_deg, task.observe_height_m)
+    details["see_window_m"] = window
+    details["lookahead_required_m"] = task.lookahead_m
+    if window < task.lookahead_m:
+        reasons.append(
+            f"the camera covers {window:.2f} m of path, less than the {task.lookahead_m:.2f} m "
+            f"needed to react at {walk.speed_mps:.1f} m/s -- it would walk blind into whatever "
+            f"it cannot see"
+        )
+    if window < 2 * task.corridor_half_width_m:
+        reasons.append(
+            f"the camera covers {window:.2f} m across, narrower than the "
+            f"{2 * task.corridor_half_width_m:.2f} m corridor"
+        )
+
+    confidence = (
+        "measured"
+        if (walk.measured and body.description_source == "measured")
+        else ("mixed" if walk.measured else "datasheet")
+    )
+    if confidence != "measured":
+        notes.append(
+            "locomotion numbers come from the manufacturer; a feasible answer is a hypothesis "
+            "until the probe has walked this body"
+        )
+
+    return CapabilityReport(
+        task=task.name,
+        body=body.id,
+        feasible=not reasons,
+        confidence=confidence,
+        reasons=reasons,
+        details=details,
         notes=notes,
     )

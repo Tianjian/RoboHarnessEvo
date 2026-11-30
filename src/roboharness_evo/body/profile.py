@@ -84,6 +84,21 @@ class ReachSample:
 
 
 @dataclass(frozen=True)
+class LocomotionSpec:
+    """What a legged body can walk over, and for how long.
+
+    Grasping asks about reach; walking asks about what it can step over, how far it goes on a
+    charge, and whether its camera covers the path far enough ahead to react.
+    """
+
+    max_step_height_m: float
+    max_slope_deg: float
+    range_m: float
+    speed_mps: float
+    measured: bool = False
+
+
+@dataclass(frozen=True)
 class BodyProfile:
     """The identity of the robot, as measured."""
 
@@ -100,6 +115,8 @@ class BodyProfile:
     sensors: dict[str, SensorSpec] = field(default_factory=dict)
     reach_samples: list[ReachSample] = field(default_factory=list)
     cameras: list[CameraProfile] = field(default_factory=list)
+    #: Present only on bodies that walk. A five-axis arm has nothing to say here.
+    locomotion: LocomotionSpec | None = None
 
     # -- queries the planner needs ---------------------------------------
     def camera(self, name: str) -> CameraProfile:
@@ -178,6 +195,17 @@ class BodyProfile:
                 )
                 for s in data.get("reach_samples", [])
             ],
+            locomotion=(
+                LocomotionSpec(
+                    max_step_height_m=float(data["locomotion"]["max_step_height_m"]),
+                    max_slope_deg=float(data["locomotion"]["max_slope_deg"]),
+                    range_m=float(data["locomotion"]["range_m"]),
+                    speed_mps=float(data["locomotion"]["speed_mps"]),
+                    measured=bool(data["locomotion"].get("measured", False)),
+                )
+                if data.get("locomotion")
+                else None
+            ),
             cameras=[
                 CameraProfile(
                     name=c["name"],

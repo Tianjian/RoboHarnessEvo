@@ -98,6 +98,27 @@ evo capability --body examples/g1_humanoid/body_profile.json --camera overhead \
 #   FEASIBLE (unverified) ... exit 3
 ```
 
+## Walking, through the same contract
+
+The G1 also carries locomotion numbers, because the original project drove it walking (GR00T and
+GEAR-SONIC demos). The contract asks the same kind of question one dimension larger:
+
+| | grasping | walking |
+|---|---|---|
+| can it get there | reach radius at the grasp height | range and time budget |
+| what is in the way | the pre-grasp point above the target | step height against the path |
+| can it perceive | a **70 mm** observation window | a **2.1 m** corridor of path |
+
+```bash
+evo traverse --body examples/g1_humanoid/body_profile.json --goal-x 0 --goal-y 8 \
+             --lookahead 3.0
+# INFEASIBLE: the camera covers 2.10 m of path, less than the 3.00 m needed to react at
+#             2.0 m/s -- it would walk blind into whatever it cannot see        (exit 2)
+```
+
+An arm gets `INFEASIBLE` because the cube is not in frame; a humanoid gets it because the step is
+taller than its legs or the path is longer than its sight. The interface does not change.
+
 ## The four pieces
 
 ### `body/profile.py` — what the body is
@@ -166,7 +187,7 @@ jaw, so a lift cannot begin while the fingers are still closing.
 
 v0.1: the capability, observability, threshold, verdict and rate layers, a device protocol a real
 arm can implement, a guarded serial backend, and one measured body profile that reproduces two
-findings from the hardware session. 44 tests.
+findings from the hardware session. 54 tests.
 
 Background and rationale: [`docs/why-capability-contracts.md`](docs/why-capability-contracts.md),
 [`docs/hardware-assumption-audit.md`](docs/hardware-assumption-audit.md).
