@@ -21,6 +21,14 @@ claims         →  selected signal          what could testify to the result
 rate           →  verdict with interval    did it work, over how many trials
 ```
 
+<p align="center">
+  <img src="docs/img/grasp_boundary.gif" alt="the target sweeping outward until the approach is out of reach" width="460">
+</p>
+
+<p align="center"><em>A target sweeping outward on the measured arm. Green inside everything,
+red once the <b>pre-grasp</b> height leaves the reach envelope — even though the grasp below it is
+still inside. 130 mm passes; 165 mm does not.</em></p>
+
 ## Why this exists
 
 A real session with a 5-DOF hobby arm produced **29 defects, and not one of them was caught by a
@@ -109,6 +117,13 @@ GEAR-SONIC demos). The contract asks the same kind of question one dimension lar
 | what is in the way | the pre-grasp point above the target | step height against the path |
 | can it perceive | a **70 mm** observation window | a **2.1 m** corridor of path |
 
+<p align="center">
+  <img src="docs/img/traverse_boundary.gif" alt="the lookahead requirement growing past what the camera covers" width="460">
+</p>
+
+<p align="center"><em>The same idea one dimension larger: the lookahead a walking robot needs grows
+past the 2.1 m its camera covers, and the verdict turns red.</em></p>
+
 ```bash
 evo traverse --body examples/g1_humanoid/body_profile.json --goal-x 0 --goal-y 8 \
              --lookahead 3.0
@@ -118,6 +133,10 @@ evo traverse --body examples/g1_humanoid/body_profile.json --goal-x 0 --goal-y 8
 
 An arm gets `INFEASIBLE` because the cube is not in frame; a humanoid gets it because the step is
 taller than its legs or the path is longer than its sight. The interface does not change.
+
+<p align="center">
+  <img src="docs/img/checks.png" alt="the four checks in order" width="720">
+</p>
 
 ## The four pieces
 

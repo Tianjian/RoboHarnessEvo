@@ -33,6 +33,13 @@ difference between a working plan and a plausible one.
 This is also why the original harness could stay green for so long: its bodies came with accurate
 descriptions, so the description was never the variable.
 
+<p align="center">
+  <img src="../../docs/img/traverse_boundary.gif" alt="the lookahead requirement growing past the camera's reach" width="460">
+</p>
+
+<p align="center"><em>Walking: the lookahead it needs to react grows past the 2.1 m of path its
+camera covers, and the harness refuses with both numbers.</em></p>
+
 ## The same body, walking
 
 The locomotion demos in the original project (`examples/demos/g1/lerobot_locomotion.py`,

@@ -35,6 +35,13 @@ The gate was green — 4 of 4 — over a robot whose gripper never opened.
    camera cannot see at the grasp height, and the available proxy — fingertip height — is a false
    positive generator. A harness without this concept lets a proxy impersonate evidence.
 
+<p align="center">
+  <img src="img/grasp_boundary.gif" alt="the capability boundary being crossed" width="460">
+</p>
+
+<p align="center"><em>The boundary as the plan crosses it: inside the window and inside reach at
+130 mm; at 165 mm the grasp is still reachable and the ascent above it is not.</em></p>
+
 ## What replaces them
 
 | assumption | replacement |
