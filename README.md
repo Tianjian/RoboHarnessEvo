@@ -165,9 +165,9 @@ copy.
 | `probe` (reach, look offset, gripper, visibility) | **done**, runnable against a scene |
 | the looking half | `VisionAgent` interface; `PixelAgent` is a labelled fallback |
 | `ledger` | **done** — `compare()` classifies a difference as B1–B4 and proposes the `description_error` edit. Validated against injected faults, and run on the DOFBOT's own records (`tools/ledger_dofbot.py`): it finds the finger is 56 mm below the tool, not the 9.9 the model claims |
-| hardware probe | the external camera's extrinsics come from dofbot-grasp's placement record, verified by projecting the session's own world points onto its photograph ([`observer_projection.png`](docs/img/observer_projection.png)). What is missing is the live connection, not the calibration |
+| hardware probe | written and **deliberately not run** ([`tools/probe_hardware.py`](tools/probe_hardware.py)): the arm is connected, and a reach probe drives the tool until it fails to arrive. It shows the interface — the same probes over `SerialRobot` plus the observer — behind a `--yes` gate that its tests assert |
 
-83 tests · `ruff` and `mypy` clean · 35 exported names.
+92 tests · `ruff` and `mypy` clean · 35 exported names.
 
 ## License
 
