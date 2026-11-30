@@ -221,7 +221,7 @@ def main() -> int:
             "-i",
             args.out,
             "-vf",
-            "fps=10,scale=720:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64[p];"
+            "fps=6,scale=560:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=48[p];"
             "[b][p]paletteuse",
             "-loop",
             "0",
