@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from ..eval.verdict import Verdict
 from .profile import BodyProfile
 
 
@@ -50,6 +51,9 @@ class CapabilityReport:
     task: str
     body: str
     feasible: bool
+    #: Whether the numbers behind this answer were measured on the body or read from a datasheet.
+    #: A feasible answer from datasheet values is a hypothesis, not a finding.
+    confidence: str = "measured"  # "measured" | "mixed" | "datasheet"
     reasons: list[str] = field(default_factory=list)
     regions: Regions | None = None
     derived_parameters: dict[str, float] = field(default_factory=dict)
@@ -59,8 +63,21 @@ class CapabilityReport:
     def reason(self) -> str:
         return "; ".join(self.reasons) if self.reasons else "feasible"
 
+    @property
+    def verdict(self) -> Verdict:
+        """INFEASIBLE if the body cannot, UNASSESSABLE if nobody measured it, else PASS."""
+        if not self.feasible:
+            return Verdict.INFEASIBLE
+        if self.confidence != "measured":
+            return Verdict.UNASSESSABLE
+        return Verdict.PASS
+
     def describe(self) -> str:
-        head = "FEASIBLE" if self.feasible else "INFEASIBLE"
+        head = {
+            Verdict.PASS: "FEASIBLE",
+            Verdict.INFEASIBLE: "INFEASIBLE",
+            Verdict.UNASSESSABLE: "FEASIBLE (unverified)",
+        }[self.verdict]
         lines = [f"{head}: {self.task} on {self.body} -- {self.reason}"]
         if self.regions is not None:
             r = self.regions
@@ -103,11 +120,34 @@ def assess(task: TaskSpec, body: BodyProfile) -> CapabilityReport:
     """Decide whether the body can see, reach and grasp the target as asked."""
     reasons: list[str] = []
     notes: list[str] = []
+    # Confidence is about the reach numbers, because that is what feasibility rests on. The
+    # description being mixed is a modelling fact; the reach being measured is what makes the
+    # answer a finding rather than a hypothesis.
+    measured_samples = [s for s in body.reach_samples if s.measured]
+    if not body.reach_samples:
+        confidence = "datasheet"
+    elif len(measured_samples) == len(body.reach_samples):
+        confidence = "measured"
+    elif measured_samples:
+        confidence = "mixed"
+    else:
+        confidence = "datasheet"
+    if confidence != "measured":
+        notes.append(
+            f"reach comes from {confidence} sources, not from this body: a feasible answer here "
+            f"is a hypothesis until somebody runs the probe"
+        )
 
     try:
         camera = body.camera(task.observe_camera)
     except KeyError:
-        return CapabilityReport(task.name, body.id, False, [f"no camera {task.observe_camera!r}"])
+        return CapabilityReport(
+            task=task.name,
+            body=body.id,
+            feasible=False,
+            confidence=confidence,
+            reasons=[f"no camera {task.observe_camera!r}"],
+        )
 
     window = see_window(camera.fov_deg, task.observe_height_m)
     # Where the camera looks is decided by where the tool sits while observing, plus the mount.
@@ -185,6 +225,7 @@ def assess(task: TaskSpec, body: BodyProfile) -> CapabilityReport:
         task=task.name,
         body=body.id,
         feasible=not reasons,
+        confidence=confidence,
         reasons=reasons,
         regions=regions,
         derived_parameters=derived,

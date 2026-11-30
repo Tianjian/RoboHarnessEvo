@@ -48,7 +48,7 @@ def cmd_capability(args: argparse.Namespace) -> int:
             )
             + "\n"
         )
-    return Verdict.PASS.exit_code if report.feasible else Verdict.INFEASIBLE.exit_code
+    return report.verdict.exit_code
 
 
 def cmd_claims(args: argparse.Namespace) -> int:

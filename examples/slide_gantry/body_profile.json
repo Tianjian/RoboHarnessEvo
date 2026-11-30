@@ -1,0 +1,48 @@
+{
+  "id": "mujoco-grasp-fixture",
+  "dof": 1,
+  "description_source": "datasheet",
+  "description_error": {},
+  "repeatability_mm": 0.1,
+  "static_error_deg": {},
+  "settle_s": 0.2,
+  "actuators": {
+    "gripper": {
+      "unit": "fraction",
+      "open_value": 0.0,
+      "closed_value": 1.0,
+      "travel_m": 0.035,
+      "linkage": "rigid"
+    }
+  },
+  "sensors": {
+    "jaw_travel": {
+      "observable": true,
+      "sufficient": true,
+      "why": "the slide joint reports its position, and the cube blocks it"
+    },
+    "grasp_vision": {
+      "observable": true,
+      "sufficient": true,
+      "why": "the fixture's front and side cameras are outside the gripper"
+    }
+  },
+  "reach_samples": [
+    {"height_m": 0.000, "max_radius_m": 0.0, "measured": false},
+    {"height_m": 0.100, "max_radius_m": 0.0, "measured": false}
+  ],
+  "cameras": [
+    {
+      "name": "top",
+      "fx": 700.0,
+      "fy": 700.0,
+      "cx": 320.0,
+      "cy": 240.0,
+      "fov_deg": 48.0,
+      "image_size": [640, 480],
+      "look_offset_xy_m": [0.0, 0.0],
+      "mount_offset_m": [0.0, 0.0, 0.0],
+      "extrinsics_measured": false
+    }
+  ]
+}

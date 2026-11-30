@@ -1,0 +1,49 @@
+{
+  "id": "unitree-g1",
+  "dof": 23,
+  "description_source": "datasheet",
+  "description_error": {},
+  "repeatability_mm": 1.0,
+  "static_error_deg": {},
+  "settle_s": 0.4,
+  "actuators": {
+    "gripper": {
+      "unit": "fraction",
+      "open_value": 0.0,
+      "closed_value": 1.0,
+      "travel_m": 0.080,
+      "linkage": "rigid"
+    }
+  },
+  "sensors": {
+    "joint_encoders": {
+      "observable": true,
+      "sufficient": true,
+      "why": "full joint state at 1 kHz from the onboard IMU and encoders"
+    },
+    "grasp_vision": {
+      "observable": true,
+      "sufficient": true,
+      "why": "fixed overhead and side cameras see the whole workspace"
+    }
+  },
+  "reach_samples": [
+    {"height_m": 0.000, "max_radius_m": 0.55, "measured": false},
+    {"height_m": 0.100, "max_radius_m": 0.45, "measured": false},
+    {"height_m": 0.300, "max_radius_m": 0.30, "measured": false}
+  ],
+  "cameras": [
+    {
+      "name": "overhead",
+      "fx": 900.0,
+      "fy": 900.0,
+      "cx": 640.0,
+      "cy": 480.0,
+      "fov_deg": 70.0,
+      "image_size": [1280, 960],
+      "look_offset_xy_m": [0.0, 0.0],
+      "mount_offset_m": [0.0, 0.0, 0.0],
+      "extrinsics_measured": false
+    }
+  ]
+}
